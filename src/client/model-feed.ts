@@ -44,7 +44,8 @@ function updateSignal(signal: WorkbookModelSignal): void {
         : "Manual fallback";
     });
     root.querySelectorAll<HTMLElement>("[data-model-updated]").forEach((node) => {
-      node.textContent = signal.updatedLabel ?? "Manual fallback";
+      if (signal.updatedLabel) node.textContent = signal.updatedLabel;
+      else if (signal.source !== "google_sheets") node.textContent = "Manual fallback";
     });
     const dial = root.querySelector<HTMLElement>("[data-dial-value]");
     if (dial) {

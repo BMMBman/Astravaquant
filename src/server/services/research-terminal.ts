@@ -52,7 +52,10 @@ function modelContext(modelId: string): { asset: string; timeframe: string } {
   const contexts: Record<string, { asset: string; timeframe: string }> = {
     sniper1d: { asset: "Total crypto market", timeframe: "1D" },
     mtpi: { asset: "Total crypto market", timeframe: "Medium-term" },
-    btc1w: { asset: "Bitcoin", timeframe: "1W" },
+    liquiditytpi: { asset: "Global liquidity", timeframe: "Multi-horizon" },
+    btc6d: { asset: "Bitcoin", timeframe: "6D" },
+    eth6d: { asset: "Ethereum", timeframe: "6D" },
+    ndx6d: { asset: "Nasdaq-100", timeframe: "6D" },
     ltpi: { asset: "Bitcoin + total crypto", timeframe: "Long-term" },
     mrpi: { asset: "U.S. 10-year Treasury", timeframe: "1W" }
   };

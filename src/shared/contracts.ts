@@ -111,7 +111,7 @@ export interface WorkbookScorePoint {
 }
 
 export interface WorkbookScoreSeries {
-  id: "sniper1d" | "mtpi" | "btc1w" | "ltpi" | "mrpi";
+  id: "sniper1d" | "mtpi" | "liquiditytpi" | "btc6d" | "eth6d" | "ndx6d" | "ltpi" | "mrpi";
   label: string;
   sourceTab: string;
   status: "ready" | "unavailable";

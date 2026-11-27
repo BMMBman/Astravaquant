@@ -18,7 +18,7 @@ type SheetRows = string[][];
 interface SheetDefinition {
   name: string;
   sourceName?: string;
-  modelId?: "sniper1d" | "mtpi" | "btc1w" | "ltpi";
+  modelId?: Exclude<WorkbookScoreSeries["id"], "mrpi">;
   scoreLabel?: RegExp;
   category: WorkbookTabCategory;
   description: string;
@@ -41,11 +41,17 @@ const sheetDefinitions: SheetDefinition[] = [
   { name: "RSPS Published Feed", category: "relative_strength", description: "Formula-linked publication feed for all published relative-strength relationships." },
   { name: "Total ES 1D", sourceName: "1D SNIPER V1", modelId: "sniper1d", scoreLabel: /^SNIPER Composite Score$/i, category: "core_model", description: "Total-market model components from the 1D SNIPER V1 research tab." },
   { name: "MTPI Total", sourceName: "MTPI", modelId: "mtpi", scoreLabel: /^MTPI Avg Score$/i, category: "core_model", description: "Medium-term total-market trend model components." },
-  { name: "BTC 1W", sourceName: "New BTC", modelId: "btc1w", scoreLabel: /^BTC Avg Score$/i, category: "core_model", description: "Bitcoin one-week model components." },
+  { name: "Liquidity Trend TPI", sourceName: "Weekly Liquidty", modelId: "liquiditytpi", scoreLabel: /^GL Trend Average$/i, category: "core_model", description: "Global liquidity trend composite across rates, the dollar, credit spreads, and central-bank balance sheets." },
+  { name: "BTC 6D", sourceName: "6D BTC SNIPER V1", modelId: "btc6d", scoreLabel: /^SNIPER Composite Score$/i, category: "core_model", description: "Bitcoin six-day Sniper V1 model components." },
+  { name: "ETH 6D", sourceName: "6D ETH SNIPER V1", modelId: "eth6d", scoreLabel: /^SNIPER Composite Score$/i, category: "core_model", description: "Ethereum six-day Sniper V1 model components." },
+  { name: "NDX 6D", sourceName: "6D NDX SNIPER V1", modelId: "ndx6d", scoreLabel: /^SNIPER Composite Score$/i, category: "core_model", description: "Nasdaq-100 six-day Sniper V1 model components." },
   { name: "Long-Term Trend", sourceName: "LT", modelId: "ltpi", scoreLabel: /^LTPI Avg Score$/i, category: "core_model", description: "Long-term Bitcoin and total-market trend components." },
   { name: "Total ES 1D Forward Test", sourceName: "SNIPER V1 Forward Testing", category: "forward_test", description: "Dated Total ES 1D score observations." },
   { name: "MTPI Total Forward Test", sourceName: "MT Forward Testing", category: "forward_test", description: "Dated MTPI Total score observations." },
-  { name: "BTC 1W Forward Test", sourceName: "BTC 6D Forward Testing", category: "forward_test", description: "Dated BTC 1W score observations." },
+  { name: "Liquidity Trend Forward Test", sourceName: "Liquidty Forward Testing", category: "forward_test", description: "Dated global-liquidity trend observations." },
+  { name: "BTC 6D Forward Test", sourceName: "6D BTC Forward Testing", category: "forward_test", description: "Dated Bitcoin six-day score observations." },
+  { name: "ETH 6D Forward Test", sourceName: "6D ETH  Forward Testing", category: "forward_test", description: "Dated Ethereum six-day score observations." },
+  { name: "NDX 6D Forward Test", sourceName: "6D NDX Forward Testing", category: "forward_test", description: "Dated Nasdaq-100 six-day score observations." },
   { name: "Long-Term Forward Test", sourceName: "LT Forward Testing", category: "forward_test", description: "Dated long-term trend observations." },
   { name: "BTC", category: "asset_model", description: "Bitcoin trend probability model components." },
   { name: "ETH", category: "asset_model", description: "Ethereum trend probability model components." },
@@ -60,7 +66,10 @@ const sheetDefinitions: SheetDefinition[] = [
 const scoreScopes: Record<string, string> = {
   sniper1d: "Daily Total ES trend model from the 1D SNIPER V1 system.",
   mtpi: "Medium-term total-market trend model.",
-  btc1w: "Bitcoin one-week trend model.",
+  liquiditytpi: "Global liquidity trend composite across rates, the dollar, credit spreads, and central-bank balance sheets.",
+  btc6d: "Bitcoin six-day Sniper V1 trend model.",
+  eth6d: "Ethereum six-day Sniper V1 trend model.",
+  ndx6d: "Nasdaq-100 six-day Sniper V1 trend model.",
   ltpi: "Long-term aggregate of total crypto market cap and Bitcoin.",
   mrpi: "Weekly 10-year Treasury pressure model, read as tightening versus easing."
 };
@@ -138,6 +147,17 @@ function modelSummary(modelId: SheetDefinition["modelId"], rows: SheetRows, scor
     }
     return score === null ? [] : [{ score, state: state || regimeForScore(score) }];
   });
+  if (modelId === "liquiditytpi" && !preferred.length) {
+    const publicExportSummary = rows.flatMap((row) => {
+      if (row.filter(Boolean).length > 3) return [];
+      const scoreIndex = row.findIndex((cell) => finiteScore(cell) !== null);
+      if (scoreIndex < 0) return [];
+      const score = finiteScore(row[scoreIndex]!);
+      const state = row.slice(scoreIndex + 1).find((cell) => /bull|bear|neutral|risk|state/i.test(cell));
+      return score === null || !state ? [] : [{ score, state: titleState(state) }];
+    });
+    if (publicExportSummary.length) return publicExportSummary.at(-1)!;
+  }
   return preferred.at(-1) ?? latestSummary(rows);
 }
 
@@ -198,7 +218,16 @@ export function parseScoreSeries(
   sourceTab: string,
   rows: SheetRows
 ): WorkbookScoreSeries {
-  const label = ({ sniper1d: "Total ES 1D", mtpi: "MTPI Total", btc1w: "BTC 1W", ltpi: "Long-Term Trend", mrpi: "10US Treasury Module" } as Record<WorkbookScoreSeries["id"], string>)[id];
+  const label = ({
+    sniper1d: "Total ES 1D",
+    mtpi: "MTPI Total",
+    liquiditytpi: "Liquidity Trend TPI",
+    btc6d: "BTC 6D Sniper V1",
+    eth6d: "ETH 6D Sniper V1",
+    ndx6d: "NDX 6D Sniper V1",
+    ltpi: "Long-Term Trend",
+    mrpi: "10US Treasury Module"
+  } as Record<WorkbookScoreSeries["id"], string>)[id];
   const headerIndex = rows.findIndex(
     (row) => row.some((cell) => /^date$/i.test(cell)) && row.some((cell) => /(?:tpi|model)?\s*score/i.test(cell))
   );
@@ -445,7 +474,7 @@ function fallbackSignal(id: string): WorkbookModelSignal {
   };
 }
 
-function publishedSignal(id: "sniper1d" | "mtpi" | "btc1w" | "ltpi", tab: WorkbookTabSummary, sourceTab: string): WorkbookModelSignal {
+function publishedSignal(id: Exclude<WorkbookScoreSeries["id"], "mrpi">, tab: WorkbookTabSummary, sourceTab: string): WorkbookModelSignal {
   const fallback = currentSignals.find((signal) => signal.id === id)!;
   return {
     ...fallback,
@@ -466,7 +495,10 @@ export function buildWorkbookDashboard(
   const signalDefinitions = [
     { id: "sniper1d", tab: "Total ES 1D", source: "1D SNIPER V1" },
     { id: "mtpi", tab: "MTPI Total", source: "MTPI" },
-    { id: "btc1w", tab: "BTC 1W", source: "New BTC" },
+    { id: "liquiditytpi", tab: "Liquidity Trend TPI", source: "Weekly Liquidty" },
+    { id: "btc6d", tab: "BTC 6D", source: "6D BTC SNIPER V1" },
+    { id: "eth6d", tab: "ETH 6D", source: "6D ETH SNIPER V1" },
+    { id: "ndx6d", tab: "NDX 6D", source: "6D NDX SNIPER V1" },
     { id: "ltpi", tab: "Long-Term Trend", source: "LT" }
   ] as const;
   const signals = signalDefinitions.map(({ id, tab, source }) => {
@@ -477,7 +509,10 @@ export function buildWorkbookDashboard(
   const scoreSeries = [
     parseScoreSeries("sniper1d", "SNIPER V1 Forward Testing", rowsBySheet.get("Total ES 1D Forward Test") ?? []),
     parseScoreSeries("mtpi", "MT Forward Testing", rowsBySheet.get("MTPI Total Forward Test") ?? []),
-    parseScoreSeries("btc1w", "BTC 6D Forward Testing", rowsBySheet.get("BTC 1W Forward Test") ?? []),
+    parseScoreSeries("liquiditytpi", "Liquidty Forward Testing", rowsBySheet.get("Liquidity Trend Forward Test") ?? []),
+    parseScoreSeries("btc6d", "6D BTC Forward Testing", rowsBySheet.get("BTC 6D Forward Test") ?? []),
+    parseScoreSeries("eth6d", "6D ETH  Forward Testing", rowsBySheet.get("ETH 6D Forward Test") ?? []),
+    parseScoreSeries("ndx6d", "6D NDX Forward Testing", rowsBySheet.get("NDX 6D Forward Test") ?? []),
     parseScoreSeries("ltpi", "LT Forward Testing", rowsBySheet.get("Long-Term Forward Test") ?? [])
   ];
   const modelResults = parseModelResults(rowsBySheet.get("Model Results") ?? []);
@@ -600,14 +635,17 @@ export class GoogleSheetsWorkbookProvider implements WorkbookProvider {
         valueRenderOption: "FORMATTED_VALUE",
         dateTimeRenderOption: "FORMATTED_STRING"
       });
-      for (const name of ["1D SNIPER V1", "MTPI", "New BTC", "LT"]) query.append("ranges", `'${name}'!A1:AZ100`);
+      for (const name of ["1D SNIPER V1", "MTPI", "Weekly Liquidty", "6D BTC SNIPER V1", "6D ETH SNIPER V1", "6D NDX SNIPER V1", "LT"]) {
+        query.append("ranges", `'${name}'!A1:AZ100`);
+      }
       const response = await this.auth.request<GoogleBatchGetResponse>({
         url: `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(this.spreadsheetId)}/values:batchGet?${query}`,
         method: "GET",
         timeout: 8_000
       });
       const rowsBySheet = new Map<string, SheetRows>();
-      ["Total ES 1D", "MTPI Total", "BTC 1W", "Long-Term Trend"].forEach((name, index) => rowsBySheet.set(name, cleanRows(response.data.valueRanges?.[index]?.values)));
+      ["Total ES 1D", "MTPI Total", "Liquidity Trend TPI", "BTC 6D", "ETH 6D", "NDX 6D", "Long-Term Trend"]
+        .forEach((name, index) => rowsBySheet.set(name, cleanRows(response.data.valueRanges?.[index]?.values)));
       const snapshot = buildWorkbookSignalSnapshot(rowsBySheet, Math.round(this.signalCacheMs / 1000));
       if (snapshot.status !== "unavailable") {
         this.signalCache = { expiresAt: Date.now() + this.signalCacheMs, snapshot };
@@ -678,7 +716,10 @@ export class PublicGoogleSheetsWorkbookProvider implements WorkbookProvider {
     const signalSheets: Array<[string, string]> = [
       ["Total ES 1D", "1D SNIPER V1"],
       ["MTPI Total", "MTPI"],
-      ["BTC 1W", "New BTC"],
+      ["Liquidity Trend TPI", "Weekly Liquidty"],
+      ["BTC 6D", "6D BTC SNIPER V1"],
+      ["ETH 6D", "6D ETH SNIPER V1"],
+      ["NDX 6D", "6D NDX SNIPER V1"],
       ["Long-Term Trend", "LT"]
     ];
     const sheetResults = await Promise.all(
@@ -723,7 +764,10 @@ function unavailableWorkbook(
     scoreSeries: [
       { id: "sniper1d", label: "Total ES 1D", sourceTab: "SNIPER V1 Forward Testing", status: "unavailable", message, points: [] },
       { id: "mtpi", label: "MTPI Total", sourceTab: "MT Forward Testing", status: "unavailable", message, points: [] },
-      { id: "btc1w", label: "BTC 1W", sourceTab: "BTC 6D Forward Testing", status: "unavailable", message, points: [] },
+      { id: "liquiditytpi", label: "Liquidity Trend TPI", sourceTab: "Liquidty Forward Testing", status: "unavailable", message, points: [] },
+      { id: "btc6d", label: "BTC 6D Sniper V1", sourceTab: "6D BTC Forward Testing", status: "unavailable", message, points: [] },
+      { id: "eth6d", label: "ETH 6D Sniper V1", sourceTab: "6D ETH  Forward Testing", status: "unavailable", message, points: [] },
+      { id: "ndx6d", label: "NDX 6D Sniper V1", sourceTab: "6D NDX Forward Testing", status: "unavailable", message, points: [] },
       { id: "ltpi", label: "Long-Term Trend", sourceTab: "LT Forward Testing", status: "unavailable", message, points: [] }
     ],
     modelResults: parseModelResults([]),

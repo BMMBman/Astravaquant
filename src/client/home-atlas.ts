@@ -219,10 +219,13 @@ function trendMarkup(workbook: WorkbookDashboard): string {
   const cards = [
     ["sniper1d", "Total ES 1D / 1D SNIPER V1"],
     ["mtpi", "MTPI Total / Medium-Term"],
-    ["btc1w", "BTC 1W / New BTC"],
+    ["liquiditytpi", "Liquidity Trend TPI / Global Liquidity"],
+    ["btc6d", "BTC 6D / Sniper V1"],
+    ["eth6d", "ETH 6D / Sniper V1"],
+    ["ndx6d", "NDX 6D / Sniper V1"],
     ["ltpi", "Long-Term Trend / LT"]
   ] as const;
-  return `<div class="aq-atlas-intro"><span>Four distinct systems, four verified source pairs</span><p>Daily, medium-term, Bitcoin one-week, and long-term readings remain separate so each model retains its own current signal and forward-test record.</p></div>
+  return `<div class="aq-atlas-intro"><span>Seven distinct systems with source-paired histories</span><p>Daily, medium-term, global-liquidity, six-day asset, and long-term readings remain separate so every model retains its own current signal and forward-test record.</p></div>
     <div class="aq-atlas-grid two">${cards.map(([id, label]) => signalCard(series.get(id), label, signals.get(id)?.state ?? "Unavailable", signals.get(id)?.updatedLabel)).join("")}</div>
     <div class="aq-atlas-foot"><span>Published signal state and dated forward-test record.</span></div>`;
 }
@@ -286,7 +289,7 @@ function diagnosticsCard(series: WorkbookScoreSeries): string {
 }
 
 function backtestingMarkup(workbook: WorkbookDashboard): string {
-  const series = workbook.scoreSeries.filter((item) => item.id === "sniper1d" || item.id === "mtpi" || item.id === "btc1w" || item.id === "ltpi" || item.id === "mrpi");
+  const series = workbook.scoreSeries.filter((item) => item.id === "sniper1d" || item.id === "mtpi" || item.id === "liquiditytpi" || item.id === "btc6d" || item.id === "eth6d" || item.id === "ndx6d" || item.id === "ltpi" || item.id === "mrpi");
   return `<div class="aq-atlas-intro"><span>Forward-testing diagnostics</span><p>Counts and transitions describe the published score history. They are not performance claims.</p></div>
     <div class="aq-atlas-grid two">${series.length ? series.map(diagnosticsCard).join("") : '<p class="aq-atlas-empty">Dated trend observations are unavailable.</p>'}</div>
     <div class="aq-atlas-foot"><span>Classification history is shown as a dated research record, not a performance claim.</span></div>`;

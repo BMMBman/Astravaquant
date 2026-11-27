@@ -28,6 +28,21 @@ describe("Google workbook normalization", () => {
     ]);
   });
 
+  it("recovers the liquidity summary when the public export omits its label cell", () => {
+    const dashboard = buildWorkbookDashboard(new Map([
+      ["Liquidity Trend TPI", [
+        ["", "Perpetual", "Michael's EMA", "3D", "8 - 15", "-1", "Bearish"],
+        ["", "", "", "", "", "", "-0.24", "Bearish State"]
+      ]]
+    ]), 300);
+
+    expect(dashboard.signals.find((signal) => signal.id === "liquiditytpi")).toMatchObject({
+      value: -0.24,
+      source: "google_sheets",
+      sourceTab: "Weekly Liquidty"
+    });
+  });
+
   it("parses quoted commas and escaped quotes without altering cells", () => {
     expect(parseCsv('"Model, Core","A ""quoted"" cell"\n')).toEqual([["Model, Core", 'A "quoted" cell']]);
   });
@@ -88,16 +103,22 @@ describe("Google workbook normalization", () => {
     ]);
   });
 
-  it("publishes four independently sourced trend models without changing MRPI", () => {
+  it("publishes seven independently sourced trend models without changing MRPI", () => {
     const dashboard = buildWorkbookDashboard(
       new Map([
         ["Total ES 1D", [["DATE UPDATED:", "Oct 20 2026"], ["SNIPER Composite Score", "-1", "Short"]]],
         ["MTPI Total", [["DATE UPDATED:", "Oct 20 2026"], ["MTPI Avg Score", "-1", "Short"]]],
-        ["BTC 1W", [["DATE UPDATED:", "Oct 20 2026"], ["BTC Avg Score", "1", "Long"]]],
+        ["Liquidity Trend TPI", [["DATE UPDATED:", "Oct 20 2026"], ["GL Trend Average", "-0.24", "Slight Bear"]]],
+        ["BTC 6D", [["DATE UPDATED:", "Oct 20 2026"], ["SNIPER Composite Score", "-1", "Short"]]],
+        ["ETH 6D", [["DATE UPDATED:", "Oct 20 2026"], ["SNIPER Composite Score", "-1", "Short"]]],
+        ["NDX 6D", [["DATE UPDATED:", "Oct 20 2026"], ["SNIPER Composite Score", "-1", "Short"]]],
         ["Long-Term Trend", [["DATE UPDATED:", "Oct 20 2026"], ["LTPI Avg Score", "0.89", "Long"]]],
         ["Total ES 1D Forward Test", [["Date", "TPI Score"], ["10/19/2026", "-1"], ["10/20/2026", "-1"]]],
         ["MTPI Total Forward Test", [["Date", "TPI Score"], ["10/19/2026", "-1"], ["10/20/2026", "-1"]]],
-        ["BTC 1W Forward Test", [["Date", "TPI Score"], ["10/20/2026", ""]]],
+        ["Liquidity Trend Forward Test", [["Date", "TPI Score"], ["10/20/2026", "-0.24"]]],
+        ["BTC 6D Forward Test", [["Date", "TPI Score"], ["10/20/2026", "-1"]]],
+        ["ETH 6D Forward Test", [["Date", "TPI Score"], ["10/20/2026", "-1"]]],
+        ["NDX 6D Forward Test", [["Date", "TPI Score"], ["10/20/2026", "-1"]]],
         ["Long-Term Forward Test", [["Date", "TPI Score"], ["10/19/2026", "0.88"], ["10/20/2026", "0.89"]]]
       ]),
       300
@@ -112,18 +133,18 @@ describe("Google workbook normalization", () => {
       source: "google_sheets",
       sourceTab: "1D SNIPER V1"
     });
-    expect(dashboard.signals.find((signal) => signal.id === "btc1w")).toMatchObject({
-      name: "BTC 1W",
-      value: 1,
-      sourceTab: "New BTC"
+    expect(dashboard.signals.find((signal) => signal.id === "btc6d")).toMatchObject({
+      name: "BTC 6D Sniper V1",
+      value: -1,
+      sourceTab: "6D BTC SNIPER V1"
     });
     expect(dashboard.scoreSeries.find((series) => series.id === "sniper1d")).toMatchObject({
       label: "Total ES 1D",
       sourceTab: "SNIPER V1 Forward Testing"
     });
-    expect(dashboard.scoreSeries.find((series) => series.id === "btc1w")).toMatchObject({
-      label: "BTC 1W",
-      sourceTab: "BTC 6D Forward Testing",
+    expect(dashboard.scoreSeries.find((series) => series.id === "ndx6d")).toMatchObject({
+      label: "NDX 6D Sniper V1",
+      sourceTab: "6D NDX Forward Testing",
       status: "unavailable"
     });
     expect(dashboard.signals.find((signal) => signal.id === "mrpi")).toMatchObject({
@@ -132,11 +153,14 @@ describe("Google workbook normalization", () => {
     });
   });
 
-  it("builds a lightweight signal snapshot from all four core score ranges", () => {
+  it("builds a lightweight signal snapshot from all seven core score ranges", () => {
     const snapshot = buildWorkbookSignalSnapshot(new Map([
       ["Total ES 1D", [["DATE UPDATED:", "Oct 20 2026"], ["SNIPER Composite Score", "-1", "Short"]]],
       ["MTPI Total", [["DATE UPDATED:", "Oct 20 2026"], ["MTPI Avg Score", "-1", "Short"]]],
-      ["BTC 1W", [["DATE UPDATED:", "Oct 20 2026"], ["BTC Avg Score", "1", "Long"]]],
+      ["Liquidity Trend TPI", [["DATE UPDATED:", "Oct 20 2026"], ["GL Trend Average", "-0.24", "Slight Bear"]]],
+      ["BTC 6D", [["DATE UPDATED:", "Oct 20 2026"], ["SNIPER Composite Score", "-1", "Short"]]],
+      ["ETH 6D", [["DATE UPDATED:", "Oct 20 2026"], ["SNIPER Composite Score", "-1", "Short"]]],
+      ["NDX 6D", [["DATE UPDATED:", "Oct 20 2026"], ["SNIPER Composite Score", "-1", "Short"]]],
       ["Long-Term Trend", [["DATE UPDATED:", "Oct 20 2026"], ["LTPI Avg Score", "0.89", "Long"]]]
     ]), 300);
 
@@ -144,20 +168,26 @@ describe("Google workbook normalization", () => {
     expect(snapshot.signals.map(({ id, value }) => ({ id, value }))).toEqual([
       { id: "sniper1d", value: -1 },
       { id: "mtpi", value: -1 },
-      { id: "btc1w", value: 1 },
+      { id: "liquiditytpi", value: -0.24 },
+      { id: "btc6d", value: -1 },
+      { id: "eth6d", value: -1 },
+      { id: "ndx6d", value: -1 },
       { id: "ltpi", value: 0.89 },
       { id: "mrpi", value: -0.79 }
     ]);
   });
 
-  it("fetches only bounded ranges for the four homepage signals", async () => {
+  it("fetches only bounded ranges for the seven homepage signals", async () => {
     const fetcher = vi.fn(async (input: string | URL | Request) => {
       const url = new URL(String(input));
       const sheet = url.searchParams.get("sheet");
       const csvBySheet: Record<string, string> = {
         "1D SNIPER V1": '"DATE UPDATED:","Oct 20 2026"\n"SNIPER Composite Score","-1","Short"',
         MTPI: '"DATE UPDATED:","Oct 20 2026"\n"MTPI Avg Score","-1","Short"',
-        "New BTC": '"DATE UPDATED:","Oct 20 2026"\n"BTC Avg Score","1","Long"',
+        "Weekly Liquidty": '"DATE UPDATED:","Oct 20 2026"\n"GL Trend Average","-0.24","Slight Bear"',
+        "6D BTC SNIPER V1": '"DATE UPDATED:","Oct 20 2026"\n"SNIPER Composite Score","-1","Short"',
+        "6D ETH SNIPER V1": '"DATE UPDATED:","Oct 20 2026"\n"SNIPER Composite Score","-1","Short"',
+        "6D NDX SNIPER V1": '"DATE UPDATED:","Oct 20 2026"\n"SNIPER Composite Score","-1","Short"',
         LT: '"DATE UPDATED:","Oct 20 2026"\n"LTPI Avg Score","0.89","Long"'
       };
       const csv = csvBySheet[sheet ?? ""] ?? "";
@@ -170,8 +200,8 @@ describe("Google workbook normalization", () => {
 
     expect(first.signals.map((signal) => signal.id)).not.toContain("nspi");
     expect(second).toBe(first);
-    expect(fetcher).toHaveBeenCalledTimes(4);
-    expect(fetcher.mock.calls.map(([input]) => new URL(String(input)).searchParams.get("sheet"))).toEqual(["1D SNIPER V1", "MTPI", "New BTC", "LT"]);
+    expect(fetcher).toHaveBeenCalledTimes(7);
+    expect(fetcher.mock.calls.map(([input]) => new URL(String(input)).searchParams.get("sheet"))).toEqual(["1D SNIPER V1", "MTPI", "Weekly Liquidty", "6D BTC SNIPER V1", "6D ETH SNIPER V1", "6D NDX SNIPER V1", "LT"]);
     expect(fetcher.mock.calls.every(([input]) => new URL(String(input)).searchParams.get("range") === "A1:AZ100")).toBe(true);
   });
 

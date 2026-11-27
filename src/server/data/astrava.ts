@@ -20,12 +20,36 @@ export const currentSignals: ModelSignal[] = [
     relevantSymbols: broadCryptoSymbols
   },
   {
-    id: "btc1w",
-    name: "BTC 1W",
-    value: 1,
-    state: "LONG",
-    scope: "Bitcoin one-week trend model.",
+    id: "liquiditytpi",
+    name: "Liquidity Trend TPI",
+    value: -0.24,
+    state: "RISK-OFF",
+    scope: "Global liquidity trend composite across sovereign yields, the dollar, credit spreads, and central-bank balance sheets.",
     relevantSymbols: broadCryptoSymbols
+  },
+  {
+    id: "btc6d",
+    name: "BTC 6D Sniper V1",
+    value: -1,
+    state: "SHORT",
+    scope: "Bitcoin six-day Sniper V1 trend model.",
+    relevantSymbols: ["BTC", "WBTC"]
+  },
+  {
+    id: "eth6d",
+    name: "ETH 6D Sniper V1",
+    value: -1,
+    state: "SHORT",
+    scope: "Ethereum six-day Sniper V1 trend model.",
+    relevantSymbols: ["ETH", "WETH"]
+  },
+  {
+    id: "ndx6d",
+    name: "NDX 6D Sniper V1",
+    value: -1,
+    state: "SHORT",
+    scope: "Nasdaq-100 six-day Sniper V1 trend model.",
+    relevantSymbols: []
   },
   {
     id: "ltpi",
@@ -55,7 +79,7 @@ export const researchLibrary: Omit<PersonalizedResearch, "relevance">[] = [
   {
     id: "crypto-long-term",
     title: "Weekly Crypto Structure",
-    summary: "The BTC 1W and Long-Term Trend systems separate Bitcoin tactical structure from the longer-horizon regime.",
+    summary: "The BTC 6D and Long-Term Trend systems separate Bitcoin tactical structure from the longer-horizon regime.",
     href: "research-weekly-structure.html",
     symbols: broadCryptoSymbols
   },

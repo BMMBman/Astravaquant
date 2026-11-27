@@ -6,29 +6,57 @@ import type {
 } from "../shared/contracts.js";
 
 type HistoryPeriod = "30D" | "90D" | "YTD" | "ALL";
+type ModelFilter = "all" | "core" | "six-day" | "macro";
 
 const periods: HistoryPeriod[] = ["30D", "90D", "YTD", "ALL"];
-const modelIds = ["sniper1d", "mtpi", "btc1w", "ltpi", "mrpi"];
+const modelIds = ["sniper1d", "mtpi", "liquiditytpi", "btc6d", "eth6d", "ndx6d", "ltpi", "mrpi"];
 const modelSections: Record<string, string> = {
   sniper1d: "01 / Daily trend",
   mtpi: "02 / Medium-term trend",
-  btc1w: "03 / Bitcoin trend",
-  ltpi: "04 / Long-term trend",
-  mrpi: "05 / Rates"
+  liquiditytpi: "03 / Global liquidity",
+  btc6d: "04 / Bitcoin trend",
+  eth6d: "05 / Ethereum trend",
+  ndx6d: "06 / Nasdaq-100 trend",
+  ltpi: "07 / Long-term trend",
+  mrpi: "08 / Rates"
 };
 const modelPurposes: Record<string, string> = {
   sniper1d: "Daily Total ES model published from 1D SNIPER V1 with its own forward-test record.",
   mtpi: "Medium-term total-market module published from MTPI with a separate dated forward test.",
-  btc1w: "Bitcoin one-week module published from New BTC; history begins when its forward-test tab has populated scores.",
+  liquiditytpi: "Global liquidity trend model built from sovereign yields, the dollar, high-yield spreads, and central-bank balance sheets.",
+  btc6d: "Bitcoin six-day Sniper V1 model with an independently dated forward-test record.",
+  eth6d: "Ethereum six-day Sniper V1 model with an independently dated forward-test record.",
+  ndx6d: "Nasdaq-100 six-day Sniper V1 model with an independently dated forward-test record.",
   ltpi: "Long-term trend module published from LT with its own forward-test record.",
   mrpi: "Measures tightening versus easing pressure in the 10-year Treasury backdrop."
 };
 const scaleThresholds = [-0.75, -0.25, 0.25, 0.75];
+const modelFilters: Array<{ id: ModelFilter; label: string }> = [
+  { id: "all", label: "All models" },
+  { id: "core", label: "Core trend" },
+  { id: "six-day", label: "6D Sniper" },
+  { id: "macro", label: "Macro & rates" }
+];
+const modelCategories: Record<string, Exclude<ModelFilter, "all">> = {
+  sniper1d: "core",
+  mtpi: "core",
+  ltpi: "core",
+  btc6d: "six-day",
+  eth6d: "six-day",
+  ndx6d: "six-day",
+  liquiditytpi: "macro",
+  mrpi: "macro"
+};
+let selectedModelId = "sniper1d";
+let selectedModelFilter: ModelFilter = "all";
 
 function modelDisplayName(signal: Pick<WorkbookModelSignal, "id" | "name">): string {
   if (signal.id === "sniper1d") return "Total ES 1D";
   if (signal.id === "mtpi") return "MTPI Total";
-  if (signal.id === "btc1w") return "BTC 1W";
+  if (signal.id === "liquiditytpi") return "Liquidity Trend TPI";
+  if (signal.id === "btc6d") return "BTC 6D Sniper V1";
+  if (signal.id === "eth6d") return "ETH 6D Sniper V1";
+  if (signal.id === "ndx6d") return "NDX 6D Sniper V1";
   if (signal.id === "ltpi") return "Long-Term Trend";
   if (signal.id === "mrpi") return "10US Treasury Module";
   return signal.name;
@@ -251,10 +279,10 @@ function panelMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries | 
         </div>
       </div>
     </div>
-    <details class="aq-model-history-details" ${series?.points.length ? "open" : ""}>
-      <summary><span>Forward-test history</span><strong>${series?.points.length ? `${series.points.length} observations · ${escapeHtml(series.sourceTab)}` : "Unavailable"}</strong></summary>
+    <details class="aq-model-history-details" ${series && series.points.length > 1 ? "open" : ""}>
+      <summary><span>Forward-test history</span><strong>${series?.points.length ? `${series.points.length} observation${series.points.length === 1 ? "" : "s"} · ${series.points.length === 1 ? "testing started" : escapeHtml(series.sourceTab)}` : "Unavailable"}</strong></summary>
       <div class="aq-model-chart-wrap">
-        ${series?.points.length ? periodButtons(period) : ""}
+        ${series && series.points.length > 1 ? periodButtons(period) : ""}
         <div class="terminal-chart aq-chart-panel" data-model-history-chart="${escapeHtml(signal.id)}"><span>${escapeHtml(series?.message ?? "Historical series unavailable.")}</span></div>
         <div class="aq-chart-foot">
           <span data-model-history-range>${escapeHtml(series?.sourceTab ?? signal.sourceTab ?? "Historical range pending")}</span>
@@ -263,6 +291,26 @@ function panelMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries | 
       </div>
     </details>
   </article>`;
+}
+
+function selectorMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries | undefined): string {
+  const selected = signal.id === selectedModelId;
+  const observationCount = series?.points.length ?? 0;
+  const latest = series?.points.at(-1)?.date;
+  return `<button
+    type="button"
+    class="aq-model-selector-card${selected ? " is-selected" : ""}"
+    data-model-selector-id="${escapeHtml(signal.id)}"
+    data-tone="${tone(signal)}"
+    role="tab"
+    aria-selected="${selected}"
+    aria-controls="active-model-panel"
+    tabindex="${selected ? "0" : "-1"}"
+  >
+    <span class="aq-model-selector-top"><small>${escapeHtml(modelSections[signal.id]?.split(" / ")[0] ?? "Model")}</small><em><i></i>${escapeHtml(signal.state)}</em></span>
+    <strong>${escapeHtml(modelDisplayName(signal))}</strong>
+    <span class="aq-model-selector-bottom"><b>${formatScore(signal.value)}</b><small>${observationCount ? `${observationCount} obs` : "No history"}${latest ? ` · ${escapeHtml(formatDate(`${latest}T00:00:00.000Z`))}` : ""}</small></span>
+  </button>`;
 }
 
 export function renderModelHistory(dashboard: WorkbookDashboard): void {
@@ -277,37 +325,99 @@ export function renderModelHistory(dashboard: WorkbookDashboard): void {
     const points = (series?.points ?? []).map((point) => ({ timestamp: `${point.date}T00:00:00.000Z`, value: point.score }));
     return [signal.id, defaultPeriod(points)];
   }));
-  root.innerHTML = panels.map(({ signal, series }) => panelMarkup(signal, series, selectedPeriods.get(signal.id)!)).join("");
+  if (!panels.some(({ signal }) => signal.id === selectedModelId)) selectedModelId = panels[0]?.signal.id ?? "sniper1d";
 
-  for (const { signal, series } of panels) {
-    if (!series?.points.length) continue;
-    const panel = root.querySelector<HTMLElement>(`[data-model-history-card="${signal.id}"]`)!;
-    const allPoints = series.points.map((point) => ({ timestamp: `${point.date}T00:00:00.000Z`, value: point.score }));
-    const render = () => {
-      const period = selectedPeriods.get(signal.id)!;
-      const points = filterPoints(allPoints, period);
-      const chart = panel.querySelector<HTMLElement>(`[data-model-history-chart="${signal.id}"]`)!;
-      renderChart(chart, points, `${signal.id}-${period}`, scaleThresholds);
-      const range = panel.querySelector<HTMLElement>("[data-model-history-range]");
-      if (range) range.textContent = points.length > 1
-        ? `${formatDate(points[0]!.timestamp)} - ${formatDate(points.at(-1)!.timestamp)}`
-        : series.message ?? sourceLabel(signal, series);
-    };
-    panel.querySelectorAll<HTMLButtonElement>("[data-model-history-period]").forEach((button) => {
-      button.addEventListener("click", () => {
-        selectedPeriods.set(signal.id, button.dataset.modelHistoryPeriod as HistoryPeriod);
-        panel.querySelectorAll<HTMLButtonElement>("[data-model-history-period]").forEach((candidate) => candidate.classList.toggle("is-active", candidate === button));
-        render();
+  root.innerHTML = `<div class="aq-model-explorer">
+    <div class="aq-model-explorer-head">
+      <div><span>Model directory</span><strong>Choose a signal to inspect</strong></div>
+      <p>One focused workspace. Switch models without scrolling through every chart.</p>
+    </div>
+    <div class="aq-model-filter" role="group" aria-label="Filter model directory">
+      ${modelFilters.map(({ id, label }) => `<button type="button" data-model-filter="${id}" class="${id === selectedModelFilter ? "is-active" : ""}" aria-pressed="${id === selectedModelFilter}">${label}</button>`).join("")}
+    </div>
+    <div class="aq-model-selector" role="tablist" aria-label="Published models"></div>
+    <div id="active-model-panel" class="aq-model-active" role="tabpanel"></div>
+  </div>`;
+
+  const selector = root.querySelector<HTMLElement>(".aq-model-selector")!;
+  const activePanel = root.querySelector<HTMLElement>(".aq-model-active")!;
+
+  const visiblePanels = () => panels.filter(({ signal }) => selectedModelFilter === "all" || modelCategories[signal.id] === selectedModelFilter);
+
+  const renderActive = () => {
+    const active = panels.find(({ signal }) => signal.id === selectedModelId) ?? panels[0];
+    if (!active) return;
+    const { signal, series } = active;
+    activePanel.innerHTML = panelMarkup(signal, series, selectedPeriods.get(signal.id)!);
+    const panel = activePanel.querySelector<HTMLElement>(`[data-model-history-card="${signal.id}"]`)!;
+    if (series?.points.length) {
+      const allPoints = series.points.map((point) => ({ timestamp: `${point.date}T00:00:00.000Z`, value: point.score }));
+      const renderChartPeriod = () => {
+        const period = selectedPeriods.get(signal.id)!;
+        const points = filterPoints(allPoints, period);
+        const chart = panel.querySelector<HTMLElement>(`[data-model-history-chart="${signal.id}"]`)!;
+        renderChart(chart, points, `${signal.id}-${period}`, scaleThresholds);
+        const range = panel.querySelector<HTMLElement>("[data-model-history-range]");
+        if (range) range.textContent = points.length > 1
+          ? `${formatDate(points[0]!.timestamp)} - ${formatDate(points.at(-1)!.timestamp)}`
+          : series.message ?? sourceLabel(signal, series);
+      };
+      panel.querySelectorAll<HTMLButtonElement>("[data-model-history-period]").forEach((button) => {
+        button.addEventListener("click", () => {
+          selectedPeriods.set(signal.id, button.dataset.modelHistoryPeriod as HistoryPeriod);
+          panel.querySelectorAll<HTMLButtonElement>("[data-model-history-period]").forEach((candidate) => candidate.classList.toggle("is-active", candidate === button));
+          renderChartPeriod();
+        });
+      });
+      renderChartPeriod();
+    }
+    const dial = panel.querySelector<HTMLElement>("[data-dial-value]");
+    if (dial) requestAnimationFrame(() => window.dispatchEvent(new CustomEvent("astrava:model-updated", { detail: { element: dial } })));
+  };
+
+  const renderSelector = () => {
+    const visible = visiblePanels();
+    if (!visible.some(({ signal }) => signal.id === selectedModelId)) selectedModelId = visible[0]?.signal.id ?? panels[0]?.signal.id ?? selectedModelId;
+    selector.innerHTML = visible.map(({ signal, series }) => selectorMarkup(signal, series)).join("");
+    const tabs = [...selector.querySelectorAll<HTMLButtonElement>("[data-model-selector-id]")];
+    tabs.forEach((button, index) => {
+      const select = () => {
+        selectedModelId = button.dataset.modelSelectorId!;
+        renderSelector();
+        renderActive();
+      };
+      button.addEventListener("click", select);
+      button.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+        event.preventDefault();
+        const targetIndex = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+        tabs[targetIndex]?.focus();
+        tabs[targetIndex]?.click();
       });
     });
-    render();
-  }
+  };
+
+  root.querySelectorAll<HTMLButtonElement>("[data-model-filter]").forEach((button) => {
+    button.addEventListener("click", () => {
+      selectedModelFilter = button.dataset.modelFilter as ModelFilter;
+      root.querySelectorAll<HTMLButtonElement>("[data-model-filter]").forEach((candidate) => {
+        const isActive = candidate === button;
+        candidate.classList.toggle("is-active", isActive);
+        candidate.setAttribute("aria-pressed", String(isActive));
+      });
+      renderSelector();
+      renderActive();
+    });
+  });
+
+  renderSelector();
+  renderActive();
 
   const state = document.querySelector<HTMLElement>("[data-model-history-status]");
   if (state) {
     state.dataset.state = panels.some(({ series }) => series?.points.length) ? "ready" : "unavailable";
     const label = state.querySelector("span");
-    if (label) label.textContent = panels.some(({ series }) => series?.points.length) ? "Dated history available" : "History unavailable";
+    if (label) label.textContent = panels.some(({ series }) => series?.points.length) ? `${panels.length} live models · focused view` : "History unavailable";
   }
 }
 

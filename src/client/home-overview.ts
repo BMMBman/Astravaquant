@@ -124,7 +124,10 @@ function heroSnapshot(workbook: WorkbookDashboard | null, markets: MarketDashboa
   const models = [
     { id: "sniper1d", label: "Total ES 1D" },
     { id: "mtpi", label: "MTPI Total" },
-    { id: "btc1w", label: "BTC 1W" },
+    { id: "liquiditytpi", label: "Liquidity TPI" },
+    { id: "btc6d", label: "BTC 6D" },
+    { id: "eth6d", label: "ETH 6D" },
+    { id: "ndx6d", label: "NDX 6D" },
     { id: "ltpi", label: "Long-Term" }
   ];
   const signals = new Map(workbook?.signals.map((signal) => [signal.id, signal]));
@@ -185,7 +188,10 @@ function forwardSummaryMarkup(workbook: WorkbookDashboard | null): string {
   const models: Array<{ id: WorkbookScoreSeries["id"]; label: string }> = [
     { id: "sniper1d", label: "Total ES 1D" },
     { id: "mtpi", label: "MTPI Total" },
-    { id: "btc1w", label: "BTC 1W" },
+    { id: "liquiditytpi", label: "Liquidity TPI" },
+    { id: "btc6d", label: "BTC 6D" },
+    { id: "eth6d", label: "ETH 6D" },
+    { id: "ndx6d", label: "NDX 6D" },
     { id: "ltpi", label: "Long-Term" }
   ];
   const seriesById = new Map(workbook?.scoreSeries.map((series) => [series.id, series]));

@@ -154,8 +154,8 @@ const fredSeries: FredDefinition[] = [
   },
   {
     id: "nasdaq",
-    label: "Nasdaq Composite",
-    seriesId: "NASDAQCOM",
+    label: "Nasdaq-100",
+    seriesId: "NASDAQ100",
     unit: "index",
     frequency: "Daily close",
     changeType: "percent",

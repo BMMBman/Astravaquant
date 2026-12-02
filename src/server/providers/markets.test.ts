@@ -61,7 +61,7 @@ function successfulFetcher() {
       WLCFLPCL: [5_000, 6_000],
       M2SL: [22_000, 22_100],
       SP500: [7_500, 7_550],
-      NASDAQCOM: [25_000, 25_250],
+      NASDAQ100: [25_000, 25_250],
       MORTGAGE30US: [6.5, 6.55],
       CSUSHPINSA: [320, 324]
     };
@@ -89,6 +89,7 @@ describe("PublicMarketProvider", () => {
     expect(first.metrics.find((metric) => metric.id === "stablecoinSupply")?.value).toBe(151_000_000_000);
     expect(first.metrics.find((metric) => metric.id === "fedNetLiquidity")?.value).toBe(5_832_000);
     expect(first.metrics.find((metric) => metric.id === "sp500")?.value).toBe(7_550);
+    expect(first.metrics.find((metric) => metric.id === "nasdaq")).toMatchObject({ label: "Nasdaq-100", value: 25_250 });
     expect(source.getCalls()).toBe(19);
   });
 

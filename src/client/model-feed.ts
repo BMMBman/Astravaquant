@@ -1,4 +1,13 @@
-import type { BitcoinValuationDashboard, WorkbookDashboard, WorkbookModelSignal, WorkbookRatioModel } from "../shared/contracts.js";
+import type {
+  BitcoinValuationDashboard,
+  MarketDashboard,
+  MarketMetric,
+  MarketMetricId,
+  WorkbookDashboard,
+  WorkbookModelSignal,
+  WorkbookRatioModel,
+  WorkbookSignalSnapshot
+} from "../shared/contracts.js";
 import { apiRequest } from "./api.js";
 import { renderModelHistory, renderModelHistoryUnavailable } from "./model-history.js";
 
@@ -9,6 +18,79 @@ function signed(value: number): string {
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]!);
+}
+
+const marketTapeIds: MarketMetricId[] = ["bitcoin", "ethereum", "nasdaq", "sp500"];
+const marketTapeSymbols: Partial<Record<MarketMetricId, string>> = {
+  bitcoin: "BTC",
+  ethereum: "ETH",
+  nasdaq: "NDX",
+  sp500: "ES / SPX"
+};
+
+function formatMarketValue(metric: MarketMetric): string {
+  if (metric.value === null) return "Unavailable";
+  if (metric.unit === "index") {
+    return metric.value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: metric.value >= 1_000 ? 0 : 2
+  }).format(metric.value);
+}
+
+function formatMarketChange(metric: MarketMetric): string {
+  if (metric.change === null) return "Change unavailable";
+  const prefix = metric.change > 0 ? "+" : "";
+  const cadence = metric.id === "bitcoin" || metric.id === "ethereum" ? "24h" : "latest close";
+  return `${prefix}${metric.change.toFixed(2)}% ${cadence}`;
+}
+
+function formatMarketTime(metric: MarketMetric): string {
+  if (!metric.asOf) return metric.frequency;
+  const date = new Date(metric.asOf);
+  if (Number.isNaN(date.getTime())) return metric.frequency;
+  const hasTime = date.getUTCHours() !== 0 || date.getUTCMinutes() !== 0;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    ...(hasTime ? { hour: "numeric", minute: "2-digit" } : { year: "numeric", timeZone: "UTC" })
+  }).format(date);
+}
+
+function marketTone(metric: MarketMetric): "positive" | "negative" | "neutral" {
+  return metric.change === null ? "neutral" : metric.change >= 0 ? "positive" : "negative";
+}
+
+function renderMarketTape(dashboard: MarketDashboard): void {
+  const root = document.querySelector<HTMLElement>("[data-model-market-tape]");
+  const status = document.querySelector<HTMLElement>("[data-model-market-status]");
+  if (!root) return;
+  const byId = new Map(dashboard.metrics.map((metric) => [metric.id, metric]));
+  root.innerHTML = marketTapeIds.map((id) => {
+    const metric = byId.get(id);
+    if (!metric) return `<article class="aq-market-tape-card is-unavailable"><div><span>${escapeHtml(marketTapeSymbols[id] ?? id)}</span><small>Feed unavailable</small></div><strong>--</strong></article>`;
+    return `<article class="aq-market-tape-card${metric.status === "ready" ? "" : " is-unavailable"}" data-tone="${marketTone(metric)}">
+      <div class="aq-market-tape-head"><div><span>${escapeHtml(marketTapeSymbols[id] ?? metric.label)}</span><small>${escapeHtml(metric.label)}</small></div><i aria-hidden="true"></i></div>
+      <strong>${escapeHtml(formatMarketValue(metric))}</strong>
+      <footer><b>${escapeHtml(formatMarketChange(metric))}</b><time>${escapeHtml(formatMarketTime(metric))}</time></footer>
+      <p>${escapeHtml(metric.source)} · ${escapeHtml(metric.frequency)}</p>
+    </article>`;
+  }).join("");
+  if (status) {
+    const readyCount = marketTapeIds.filter((id) => byId.get(id)?.status === "ready").length;
+    status.textContent = `${readyCount} / ${marketTapeIds.length} feeds online · refreshed ${new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(new Date(dashboard.updatedAt))}`;
+    status.dataset.state = readyCount === marketTapeIds.length ? "ready" : readyCount > 0 ? "partial" : "unavailable";
+  }
+}
+
+function renderMarketTapeUnavailable(): void {
+  const status = document.querySelector<HTMLElement>("[data-model-market-status]");
+  if (status) {
+    status.textContent = "Market feeds temporarily delayed";
+    status.dataset.state = "unavailable";
+  }
 }
 
 function tone(signal: WorkbookModelSignal): "good" | "warn" | "bad" | "neutral" {
@@ -27,6 +109,7 @@ function tone(signal: WorkbookModelSignal): "good" | "warn" | "bad" | "neutral" 
 function updateSignal(signal: WorkbookModelSignal): void {
   const signalTone = tone(signal);
   document.querySelectorAll<HTMLElement>(`[data-model-id="${signal.id}"]`).forEach((root) => {
+    root.dataset.tone = signalTone;
     root.querySelectorAll<HTMLElement>("[data-model-value]").forEach((node) => {
       node.textContent = signed(signal.value);
     });
@@ -237,7 +320,60 @@ function renderValuationBriefUnavailable(): void {
 }
 
 let workbookRefreshTimer: number | null = null;
+let signalRefreshTimer: number | null = null;
+let marketRefreshTimer: number | null = null;
 let hasWorkbookSnapshot = false;
+let lastSignalRefresh = 0;
+let lastMarketRefresh = 0;
+
+function setSignalSyncState(snapshot: WorkbookSignalSnapshot | null): void {
+  const root = document.querySelector<HTMLElement>("[data-model-history-status]");
+  const label = root?.querySelector<HTMLElement>("span");
+  if (!root || !label) return;
+  if (!snapshot || !snapshot.signals.length) {
+    root.dataset.state = "unavailable";
+    label.textContent = "Sheet sync delayed · latest readings retained";
+    return;
+  }
+  const cadence = Math.max(1, Math.round(snapshot.refreshSeconds / 60));
+  root.dataset.state = snapshot.status === "unavailable" ? "unavailable" : "ready";
+  label.textContent = `${snapshot.signals.length} live models · Sheets sync every ${cadence} min`;
+}
+
+async function refreshSignalSnapshot(): Promise<void> {
+  let nextRefreshMs = 60_000;
+  try {
+    const snapshot = await apiRequest<WorkbookSignalSnapshot>("/api/signals", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000)
+    });
+    snapshot.signals.forEach(updateSignal);
+    setSignalSyncState(snapshot);
+    lastSignalRefresh = Date.now();
+    nextRefreshMs = Math.max(60_000, snapshot.refreshSeconds * 1_000);
+  } catch {
+    setSignalSyncState(null);
+  } finally {
+    if (signalRefreshTimer !== null) window.clearTimeout(signalRefreshTimer);
+    signalRefreshTimer = window.setTimeout(() => void refreshSignalSnapshot(), nextRefreshMs);
+  }
+}
+
+async function refreshMarketTape(): Promise<void> {
+  try {
+    const dashboard = await apiRequest<MarketDashboard>("/api/markets", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(18_000)
+    });
+    renderMarketTape(dashboard);
+    lastMarketRefresh = Date.now();
+  } catch {
+    renderMarketTapeUnavailable();
+  } finally {
+    if (marketRefreshTimer !== null) window.clearTimeout(marketRefreshTimer);
+    marketRefreshTimer = window.setTimeout(() => void refreshMarketTape(), 5 * 60_000);
+  }
+}
 
 async function refreshWorkbook(): Promise<void> {
   let nextRefreshMs = 60_000;
@@ -268,6 +404,8 @@ async function refreshWorkbook(): Promise<void> {
 
 export async function bootModelFeed(): Promise<void> {
   const workbookTask = refreshWorkbook();
+  const signalTask = workbookTask.then(() => refreshSignalSnapshot());
+  const marketTask = refreshMarketTape();
 
   const valuationTask = document.querySelector("[data-valuation-brief]")
     ? apiRequest<BitcoinValuationDashboard>("/api/valuation", { signal: AbortSignal.timeout(12_000) })
@@ -275,5 +413,11 @@ export async function bootModelFeed(): Promise<void> {
         .catch(renderValuationBriefUnavailable)
     : Promise.resolve();
 
-  await Promise.allSettled([workbookTask, valuationTask]);
+  await Promise.allSettled([workbookTask, signalTask, marketTask, valuationTask]);
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  if (Date.now() - lastSignalRefresh >= 60_000) void refreshSignalSnapshot();
+  if (Date.now() - lastMarketRefresh >= 5 * 60_000) void refreshMarketTape();
+});

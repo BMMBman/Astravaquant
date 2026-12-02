@@ -129,7 +129,7 @@ export function createApp({ config, database, portfolioProvider, marketProvider,
       const snapshot: WorkbookSignalSnapshot = workbookProvider.getSignalSnapshot
         ? await workbookProvider.getSignalSnapshot()
         : workbookSignalSnapshot(await workbookProvider.getDashboard());
-      setPublicResearchCache(response);
+      setPublicResearchCache(response, 15, 45);
       response.json(snapshot);
     } catch (error) {
       next(error);

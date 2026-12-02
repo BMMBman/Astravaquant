@@ -240,7 +240,8 @@ describe("wallet authentication", () => {
     expect(response.body.signals[0].id).toBe("mtpi");
     expect(response.body.scoreSeries).toBeUndefined();
     expect(response.headers["cache-control"]).toContain("max-age=0");
-    expect(response.headers["vercel-cdn-cache-control"]).toContain("stale-while-revalidate=240");
+    expect(response.headers["vercel-cdn-cache-control"]).toContain("max-age=15");
+    expect(response.headers["vercel-cdn-cache-control"]).toContain("stale-while-revalidate=45");
   });
 
   it("publishes the Bitcoin valuation contract without authentication", async () => {

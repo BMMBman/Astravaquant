@@ -301,15 +301,16 @@ function selectorMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries
     type="button"
     class="aq-model-selector-card${selected ? " is-selected" : ""}"
     data-model-selector-id="${escapeHtml(signal.id)}"
+    data-model-id="${escapeHtml(signal.id)}"
     data-tone="${tone(signal)}"
     role="tab"
     aria-selected="${selected}"
     aria-controls="active-model-panel"
     tabindex="${selected ? "0" : "-1"}"
   >
-    <span class="aq-model-selector-top"><small>${escapeHtml(modelSections[signal.id]?.split(" / ")[0] ?? "Model")}</small><em><i></i>${escapeHtml(signal.state)}</em></span>
+    <span class="aq-model-selector-top"><small>${escapeHtml(modelSections[signal.id]?.split(" / ")[0] ?? "Model")}</small><em><i></i><span data-model-state>${escapeHtml(signal.state)}</span></em></span>
     <strong>${escapeHtml(modelDisplayName(signal))}</strong>
-    <span class="aq-model-selector-bottom"><b>${formatScore(signal.value)}</b><small>${observationCount ? `${observationCount} obs` : "No history"}${latest ? ` · ${escapeHtml(formatDate(`${latest}T00:00:00.000Z`))}` : ""}</small></span>
+    <span class="aq-model-selector-bottom"><b data-model-value>${formatScore(signal.value)}</b><small>${observationCount ? `${observationCount} obs` : "No history"}${latest ? ` · ${escapeHtml(formatDate(`${latest}T00:00:00.000Z`))}` : ""}</small></span>
   </button>`;
 }
 

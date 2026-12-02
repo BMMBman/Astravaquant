@@ -165,6 +165,10 @@ function updatedLabel(rows: SheetRows): string | null {
   for (const row of rows.slice(0, 30)) {
     for (let index = 0; index < row.length; index += 1) {
       const cell = row[index] ?? "";
+      if (/update\s*daily/i.test(cell)) {
+        const datedCell = row.slice(0, index).reverse().find((candidate) => normalizedDate(candidate));
+        if (datedCell) return datedCell;
+      }
       if (!/date\s*updated|last\s*updated/i.test(cell)) continue;
       const inline = cell.replace(/^.*?(?:date\s*updated|last\s*updated)\s*:?\s*/i, "").trim();
       if (inline && inline !== cell) return inline;

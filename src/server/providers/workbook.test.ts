@@ -43,6 +43,21 @@ describe("Google workbook normalization", () => {
     });
   });
 
+  it("publishes the Weekly Liquidty daily update date with its latest score", () => {
+    const dashboard = buildWorkbookDashboard(new Map([
+      ["Liquidity Trend TPI", [
+        ["", "", "", "", "12/02/26", "", "***Update Daily***"],
+        ["", "", "", "", "", "GL Trend Average", "-0.15", "Bearish State"]
+      ]]
+    ]), 60);
+
+    expect(dashboard.signals.find((signal) => signal.id === "liquiditytpi")).toMatchObject({
+      value: -0.15,
+      updatedLabel: "12/02/26",
+      source: "google_sheets"
+    });
+  });
+
   it("parses quoted commas and escaped quotes without altering cells", () => {
     expect(parseCsv('"Model, Core","A ""quoted"" cell"\n')).toEqual([["Model, Core", 'A "quoted" cell']]);
   });

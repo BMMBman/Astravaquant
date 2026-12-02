@@ -65,6 +65,25 @@
         </div>
       </section>
 
+      <section class="aq-market-pulse" aria-labelledby="market-pulse-title">
+        <div class="shell shell-wide">
+          <header class="aq-market-pulse-head reveal">
+            <div>
+              <p class="aq-section-label">Underlying market pulse</p>
+              <h2 id="market-pulse-title">Prices behind the models.</h2>
+            </div>
+            <p data-model-market-status data-state="loading" aria-live="polite">Connecting verified market feeds</p>
+          </header>
+          <div class="aq-market-tape reveal" data-model-market-tape aria-live="polite" aria-busy="false">
+            <article class="aq-market-tape-card is-loading"><div><span>BTC</span><small>Bitcoin</small></div><strong>--</strong></article>
+            <article class="aq-market-tape-card is-loading"><div><span>ETH</span><small>Ethereum</small></div><strong>--</strong></article>
+            <article class="aq-market-tape-card is-loading"><div><span>NDX</span><small>Nasdaq-100</small></div><strong>--</strong></article>
+            <article class="aq-market-tape-card is-loading"><div><span>ES / SPX</span><small>S&amp;P 500</small></div><strong>--</strong></article>
+          </div>
+          <p class="aq-market-pulse-note">Crypto uses live USD snapshots. Nasdaq-100 and S&amp;P 500 use the latest verified U.S. market close.</p>
+        </div>
+      </section>
+
       <section class="aq-page-section" id="trend">
         <div class="shell shell-wide">
           <div class="aq-section-head reveal">

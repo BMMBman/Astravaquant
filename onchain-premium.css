@@ -10,7 +10,7 @@ body.aq-onchain-page {
     linear-gradient(180deg, #07111d 0, #06101a 45%, #050b12 100%);
 }
 
-body.aq-onchain-page .shell-wide { width: min(1600px, calc(100% - 48px)); }
+body.aq-onchain-page .shell-wide { width: min(1880px, calc(100% - 48px)); }
 body.aq-onchain-page .aq-onchain-hero { padding-top: clamp(34px, 4vw, 56px); padding-bottom: clamp(26px, 3vw, 42px); }
 body.aq-onchain-page .aq-page-title { max-width: 930px; font-size: clamp(3.4rem, 5.2vw, 5.2rem); }
 body.aq-onchain-page .aq-page-title span { color: #9ec8dd; }
@@ -79,7 +79,7 @@ body.aq-onchain-page .aq-lead { max-width: 790px; }
 .aq-chart-card > header span { display: block; color: #6e8999; font-size: .65rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .aq-chart-card h3 { margin: 4px 0 0; color: #f2eee5; font: 600 clamp(.98rem, 1.4vw, 1.18rem)/1.25 var(--aq-font-body); }
 .aq-chart-card > header a { flex: 0 0 auto; color: #8edce1; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.aq-chart-frame { position: relative; height: clamp(400px, 36vw, 535px); background: #f7f7f7; }
+.aq-chart-frame { position: relative; height: clamp(500px, 31vw, 620px); background: #f7f7f7; }
 .aq-chart-frame iframe { position: relative; z-index: 1; display: block; width: 100%; height: 100%; border: 0; background: #fff; opacity: 0; transition: opacity 220ms ease; }
 .aq-chart-card.is-loaded .aq-chart-frame iframe { opacity: 1; }
 .aq-chart-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #66808e; background: linear-gradient(110deg, #0a1622 20%, #102436 42%, #0a1622 64%); background-size: 220% 100%; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; animation: aq-chart-shimmer 1.8s linear infinite; }
@@ -100,9 +100,9 @@ body.aq-onchain-page .aq-lead { max-width: 790px; }
 
 @keyframes aq-chart-shimmer { to { background-position: -220% 0; } }
 
-@media (max-width: 1440px) {
+@media (max-width: 1850px) {
   .aq-onchain-grid { grid-template-columns: 1fr; }
-  .aq-chart-frame { height: clamp(500px, 58vw, 690px); }
+  .aq-chart-frame { height: clamp(560px, 50vw, 760px); }
 }
 
 @media (max-width: 1080px) {

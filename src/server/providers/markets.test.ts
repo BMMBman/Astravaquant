@@ -45,6 +45,20 @@ function successfulFetcher() {
       const ticker = tickers[id]!;
       return response({ id, last_updated: "2026-01-08T00:00:00Z", quotes: { USD: { price: ticker.price, market_cap: ticker.marketCap, percent_change_24h: ticker.change } } });
     }
+    if (url.includes("query1.finance.yahoo.com")) {
+      const isNasdaq = url.includes("%5ENDX");
+      const current = isNasdaq ? 25_250 : 7_550;
+      const previous = isNasdaq ? 25_000 : 7_500;
+      return response({
+        chart: {
+          result: [{
+            meta: { regularMarketPrice: current, chartPreviousClose: previous, regularMarketTime: 1_700_086_400 },
+            timestamp: [1_700_000_000, 1_700_086_400],
+            indicators: { quote: [{ close: [previous, current] }] }
+          }]
+        }
+      });
+    }
     if (url.includes("stablecoins.llama.fi")) {
       return response([
         { date: "1700000000", totalCirculatingUSD: { peggedUSD: 150_000_000_000 } },
@@ -89,7 +103,7 @@ describe("PublicMarketProvider", () => {
     expect(first.metrics.find((metric) => metric.id === "stablecoinSupply")?.value).toBe(151_000_000_000);
     expect(first.metrics.find((metric) => metric.id === "fedNetLiquidity")?.value).toBe(5_832_000);
     expect(first.metrics.find((metric) => metric.id === "sp500")?.value).toBe(7_550);
-    expect(first.metrics.find((metric) => metric.id === "nasdaq")).toMatchObject({ label: "Nasdaq-100", value: 25_250 });
+    expect(first.metrics.find((metric) => metric.id === "nasdaq")).toMatchObject({ label: "Nasdaq-100", value: 25_250, source: "Yahoo Finance" });
     expect(source.getCalls()).toBe(19);
   });
 

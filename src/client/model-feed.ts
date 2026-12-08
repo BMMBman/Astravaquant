@@ -43,7 +43,11 @@ function formatMarketValue(metric: MarketMetric): string {
 function formatMarketChange(metric: MarketMetric): string {
   if (metric.change === null) return "Change unavailable";
   const prefix = metric.change > 0 ? "+" : "";
-  const cadence = metric.id === "bitcoin" || metric.id === "ethereum" ? "24h" : "latest close";
+  const cadence = metric.id === "bitcoin" || metric.id === "ethereum"
+    ? "24h"
+    : /snapshot/i.test(metric.frequency)
+      ? "today"
+      : "latest close";
   return `${prefix}${metric.change.toFixed(2)}% ${cadence}`;
 }
 

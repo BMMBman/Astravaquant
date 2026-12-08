@@ -49,6 +49,20 @@ interface DefiLlamaStablecoinPoint {
   totalCirculatingUSD?: { peggedUSD?: number };
 }
 
+interface YahooChartResponse {
+  chart?: {
+    result?: Array<{
+      meta?: {
+        regularMarketPrice?: number;
+        chartPreviousClose?: number;
+        regularMarketTime?: number;
+      };
+      timestamp?: number[];
+      indicators?: { quote?: Array<{ close?: Array<number | null> }> };
+    }>;
+  };
+}
+
 interface FredDefinition {
   id: MarketMetricId;
   label: string;
@@ -70,6 +84,10 @@ const coinGeckoSource = "CoinGecko";
 const coinGeckoSourceUrl = "https://www.coingecko.com/";
 const coinPaprikaSource = "CoinPaprika";
 const coinPaprikaSourceUrl = "https://coinpaprika.com/";
+const yahooIndexSymbols: Partial<Record<MarketMetricId, string>> = {
+  sp500: "^GSPC",
+  nasdaq: "^NDX"
+};
 
 const cryptoAssets: CryptoDefinition[] = [
   { id: "bitcoin", coinGeckoId: "bitcoin", coinPaprikaId: "btc-bitcoin", label: "Bitcoin" },
@@ -567,6 +585,56 @@ export class PublicMarketProvider {
   }
 
   private async loadFred(definition: FredDefinition): Promise<MarketMetric> {
+    const yahooSymbol = yahooIndexSymbols[definition.id];
+    if (yahooSymbol) {
+      try {
+        return await this.loadYahooIndex(definition, yahooSymbol);
+      } catch {
+        // FRED remains the authoritative daily-close fallback for U.S. indices.
+      }
+    }
+    return this.loadFredSeries(definition);
+  }
+
+  private async loadYahooIndex(definition: FredDefinition, symbol: string): Promise<MarketMetric> {
+    const response = await fetchWithTimeout(
+      this.fetcher,
+      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=2y`,
+      { headers: { Accept: "application/json" } }
+    );
+    const result = ((await response.json()) as YahooChartResponse).chart?.result?.[0];
+    const timestamps = result?.timestamp ?? [];
+    const closes = result?.indicators?.quote?.[0]?.close ?? [];
+    const points = timestamps.flatMap((timestamp, index) => {
+      const value = closes[index];
+      return Number.isFinite(timestamp) && typeof value === "number" && Number.isFinite(value)
+        ? [{ timestamp: new Date(timestamp * 1_000).toISOString(), value }]
+        : [];
+    });
+    const currentValue = result?.meta?.regularMarketPrice ?? points.at(-1)?.value;
+    if (currentValue === undefined || !Number.isFinite(currentValue)) throw new Error(`Yahoo Finance returned no ${symbol} price.`);
+    const previousValue = points.at(-2)?.value ?? result?.meta?.chartPreviousClose;
+    const asOf = unixTimestamp(result?.meta?.regularMarketTime) ?? points.at(-1)?.timestamp ?? null;
+    return {
+      id: definition.id,
+      label: definition.label,
+      status: "ready",
+      message: null,
+      value: currentValue,
+      unit: "index",
+      change: previousValue === undefined ? null : change(previousValue, currentValue, "percent"),
+      changeType: "percent",
+      asOf,
+      frequency: "Live / delayed snapshot",
+      source: "Yahoo Finance",
+      sourceUrl: `https://finance.yahoo.com/quote/${encodeURIComponent(symbol)}/`,
+      historyStatus: points.length > 1 ? "ready" : "unavailable",
+      historyMessage: points.length > 1 ? null : "Index history is temporarily unavailable.",
+      points: downsample(points)
+    };
+  }
+
+  private async loadFredSeries(definition: FredDefinition): Promise<MarketMetric> {
     const startDate = dateDaysAgo(definition.historyDays);
     const url = `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${definition.seriesId}&cosd=${startDate}`;
     const response = await fetchWithTimeout(this.fetcher, url, { headers: { Accept: "text/csv" } });

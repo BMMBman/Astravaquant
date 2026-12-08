@@ -2,6 +2,16 @@ document.documentElement.classList.add("js");
 if (document.body) {
 document.body.classList.add("js");
 
+// Keep the public research desk reachable from every primary navigation.
+document.querySelectorAll(".site-nav").forEach((navigation) => {
+  if (navigation.querySelector('a[href="onchain.html"]')) return;
+  const link = document.createElement("a");
+  link.href = "onchain.html";
+  link.textContent = "On-chain";
+  const liquidity = navigation.querySelector('a[href="liquidity.html"]');
+  liquidity?.after(link);
+});
+
 // Preserve old liquidity deep links while the research now lives on its own page.
 if (document.body.classList.contains("aq-models") && window.location.hash === "#liquidity") {
   window.location.replace("liquidity.html");

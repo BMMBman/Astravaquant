@@ -402,6 +402,23 @@ export interface MarketDashboard {
   metrics: MarketMetric[];
 }
 
+export interface FearGreedPoint {
+  timestamp: string;
+  value: number;
+  classification: string;
+}
+
+export interface OnchainSentimentDashboard {
+  status: "ready" | "unavailable";
+  updatedAt: string;
+  source: "Alternative.me";
+  sourceUrl: string;
+  message: string | null;
+  current: FearGreedPoint | null;
+  nextUpdateSeconds: number | null;
+  points: FearGreedPoint[];
+}
+
 export interface ApiErrorBody {
   error: {
     code: string;

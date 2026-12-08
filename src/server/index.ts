@@ -7,6 +7,7 @@ import {
   UnavailablePortfolioProvider
 } from "./providers/portfolio.js";
 import { PublicMarketProvider } from "./providers/markets.js";
+import { PublicOnchainProvider } from "./providers/onchain.js";
 import { MrpiEnrichedWorkbookProvider, PublicGoogleSheetsMrpiProvider } from "./providers/mrpi.js";
 import { PublicGoogleSheetsValuationProvider } from "./providers/valuation.js";
 import {
@@ -22,6 +23,7 @@ const provider = config.goldrushApiKey
   : new UnavailablePortfolioProvider();
 const portfolioProvider = new CachedPortfolioProvider(provider, config.portfolioCacheMs);
 const marketProvider = new PublicMarketProvider(config.coinGeckoApiKey, config.marketCacheMs);
+const onchainProvider = new PublicOnchainProvider();
 const baseWorkbookProvider = config.googleSheets
   ? new GoogleSheetsWorkbookProvider(
       config.googleSheets.spreadsheetId,
@@ -35,7 +37,7 @@ const baseWorkbookProvider = config.googleSheets
 const mrpiProvider = new PublicGoogleSheetsMrpiProvider(config.mrpiSheetsId, config.googleSheetsCacheMs);
 const workbookProvider = new MrpiEnrichedWorkbookProvider(baseWorkbookProvider, mrpiProvider);
 const valuationProvider = new PublicGoogleSheetsValuationProvider(config.valuationSheetsId, config.googleSheetsCacheMs);
-const app = createApp({ config, database, portfolioProvider, marketProvider, workbookProvider, valuationProvider });
+const app = createApp({ config, database, portfolioProvider, marketProvider, onchainProvider, workbookProvider, valuationProvider });
 database.cleanup();
 const cleanupTimer = setInterval(() => database.cleanup(), 60 * 60 * 1000);
 cleanupTimer.unref();

@@ -251,4 +251,27 @@ describe("wallet authentication", () => {
     expect(response.body.score).toBe(1.84);
     expect(response.body.state).toBe("High Value");
   });
+
+  it("publishes attributed on-chain sentiment without authentication", async () => {
+    const onchainProvider = {
+      async getDashboard() {
+        return {
+          status: "ready" as const,
+          updatedAt: "2026-12-07T00:00:00.000Z",
+          source: "Alternative.me" as const,
+          sourceUrl: "https://alternative.me/crypto/fear-and-greed-index/",
+          message: null,
+          current: { timestamp: "2026-12-07T00:00:00.000Z", value: 7, classification: "Extreme Fear" },
+          nextUpdateSeconds: 3600,
+          points: [{ timestamp: "2026-12-07T00:00:00.000Z", value: 7, classification: "Extreme Fear" }]
+        };
+      }
+    };
+    const response = await request(createApp({ config, database, portfolioProvider, marketProvider, onchainProvider, workbookProvider, valuationProvider }))
+      .get("/api/onchain")
+      .expect(200);
+    expect(response.body.current).toMatchObject({ value: 7, classification: "Extreme Fear" });
+    expect(response.body.source).toBe("Alternative.me");
+    expect(response.headers["vercel-cdn-cache-control"]).toContain("max-age=900");
+  });
 });

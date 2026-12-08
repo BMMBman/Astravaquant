@@ -4,13 +4,14 @@ import cookieParser from "cookie-parser";
 import express, { type ErrorRequestHandler, type Response } from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
-import type { BitcoinValuationDashboard, MarketDashboard, PortfolioDashboard, PortfolioOverview, ResearchTerminalDashboard, WorkbookDashboard, WorkbookSignalSnapshot } from "../shared/contracts.js";
+import type { BitcoinValuationDashboard, MarketDashboard, OnchainSentimentDashboard, PortfolioDashboard, PortfolioOverview, ResearchTerminalDashboard, WorkbookDashboard, WorkbookSignalSnapshot } from "../shared/contracts.js";
 import { attachSession, createAuthRouter, requireAuth, sessionResponse } from "./auth.js";
 import { getSupportedChain, supportedChains, type AppConfig } from "./config.js";
 import type { AstravaDataStore } from "./database.js";
 import type { PortfolioProvider } from "./providers/portfolio.js";
 import { PortfolioProviderError } from "./providers/portfolio.js";
 import type { PublicMarketProvider } from "./providers/markets.js";
+import { PublicOnchainProvider, type OnchainProvider } from "./providers/onchain.js";
 import type { BitcoinValuationProvider } from "./providers/valuation.js";
 import type { WorkbookProvider } from "./providers/workbook.js";
 import { workbookSignals, workbookSignalSnapshot } from "./providers/workbook.js";
@@ -29,6 +30,7 @@ interface AppDependencies {
   database: AstravaDataStore;
   portfolioProvider: PortfolioProvider;
   marketProvider: Pick<PublicMarketProvider, "getDashboard">;
+  onchainProvider?: OnchainProvider;
   workbookProvider: WorkbookProvider;
   valuationProvider: BitcoinValuationProvider;
 }
@@ -58,7 +60,7 @@ function unavailablePortfolio(address: string, chainId: number, network: string)
   };
 }
 
-export function createApp({ config, database, portfolioProvider, marketProvider, workbookProvider, valuationProvider }: AppDependencies) {
+export function createApp({ config, database, portfolioProvider, marketProvider, onchainProvider = new PublicOnchainProvider(), workbookProvider, valuationProvider }: AppDependencies) {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
@@ -72,6 +74,7 @@ export function createApp({ config, database, portfolioProvider, marketProvider,
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", "data:", "https:"],
           connectSrc: ["'self'", "https:", "wss:"],
+          frameSrc: ["'self'", "https://charts.checkonchain.com", "https://charts-cdn.checkonchain.com"],
           frameAncestors: ["'none'"],
           objectSrc: ["'none'"],
           upgradeInsecureRequests: config.nodeEnv === "production" ? [] : null
@@ -118,6 +121,16 @@ export function createApp({ config, database, portfolioProvider, marketProvider,
     try {
       const dashboard: MarketDashboard = await marketProvider.getDashboard();
       setPublicResearchCache(response);
+      response.json(dashboard);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get("/api/onchain", async (_request, response, next) => {
+    try {
+      const dashboard: OnchainSentimentDashboard = await onchainProvider.getDashboard();
+      setPublicResearchCache(response, 900, 3600);
       response.json(dashboard);
     } catch (error) {
       next(error);
@@ -238,6 +251,7 @@ export function createApp({ config, database, portfolioProvider, marketProvider,
       "about",
       "archive",
       "models",
+      "onchain",
       "valuation",
       "backtesting",
       "trend-following",

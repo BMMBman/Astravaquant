@@ -35,6 +35,10 @@ if (document.querySelector("[data-valuation-page]")) {
   void import("./valuation.js").then(({ bootValuation }) => bootValuation());
 }
 
+if (document.querySelector("[data-onchain-page]")) {
+  void import("./onchain.js").then(({ bootOnchain }) => bootOnchain());
+}
+
 if (document.querySelector("[data-research-terminal-page], [data-strategy-detail-page]")) {
   void new ResearchTerminalController().initialize();
 }

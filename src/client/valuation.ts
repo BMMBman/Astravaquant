@@ -1,10 +1,10 @@
+import { drawSeries } from "./series-chart.js";
 import type {
   BitcoinValuationDashboard,
   MarketDashboard,
   MarketMetric,
   ValuationCategoryId,
-  ValuationIndicator,
-  ValuationPoint
+  ValuationIndicator
 } from "../shared/contracts.js";
 import { apiRequest } from "./api.js";
 
@@ -159,78 +159,15 @@ function renderDispersion(indicators: ValuationIndicator[]): void {
   root.innerHTML = `<div class="valuation-dot-axis"><span>-3σ</span><span>0</span><span>+3σ</span></div>${lanes}`;
 }
 
-function renderHistoryChart(root: HTMLElement, points: ValuationPoint[]): void {
-  const width = 680;
-  const height = 220;
-  const padding = { top: 24, right: 20, bottom: 32, left: 20 };
-  if (points.length === 1) {
-    const point = points[0]!;
-    root.classList.remove("is-empty");
-    root.innerHTML = `<div class="valuation-history-readout"><time>${escapeHtml(formatDate(point.date))}</time><strong>${escapeHtml(formatScore(point.score))}</strong></div>
-      <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Bitcoin valuation tracking start">
-      <path d="M${padding.left} ${height / 2}H${width - padding.right}" class="valuation-history-zero"/>
-      <circle cx="${width / 2}" cy="${height / 2}" r="14" class="backtest-current-halo"/>
-      <circle cx="${width / 2}" cy="${height / 2}" r="6" class="valuation-history-current"/>
-      <text x="${width / 2}" y="${height / 2 - 24}" text-anchor="middle" class="valuation-history-value">${escapeHtml(formatScore(point.score))}</text>
-      <text x="${width / 2}" y="${height - 8}" text-anchor="middle" class="valuation-history-date">${escapeHtml(formatDate(point.date))}</text>
-    </svg>`;
-    return;
-  }
-  const values = points.map((point) => point.score);
-  const minimum = Math.min(-2, ...values);
-  const maximum = Math.max(2, ...values);
-  const span = maximum - minimum || 1;
-  const x = (index: number) => padding.left + (index / (points.length - 1)) * (width - padding.left - padding.right);
-  const y = (value: number) => padding.top + ((maximum - value) / span) * (height - padding.top - padding.bottom);
-  const line = points.map((point, index) => `${index ? "L" : "M"}${x(index).toFixed(1)} ${y(point.score).toFixed(1)}`).join(" ");
-  const area = `${line} L${x(points.length - 1).toFixed(1)} ${height - padding.bottom} L${x(0).toFixed(1)} ${height - padding.bottom} Z`;
-  const lastIndex = points.length - 1;
-  const grid = [-1, 0, 1].map((value) => `<path d="M${padding.left} ${y(value).toFixed(1)}H${width - padding.right}" class="valuation-history-grid"/>`).join("");
-  root.classList.remove("is-empty");
-  root.innerHTML = `<div class="valuation-history-readout" data-valuation-history-readout><time>${escapeHtml(formatDate(points[lastIndex]!.date))}</time><strong>${escapeHtml(formatScore(points[lastIndex]!.score))}</strong></div>
-    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Bitcoin valuation forward-test history">
-    <defs><linearGradient id="valuation-history-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc8f4" stop-opacity=".3"/><stop offset="1" stop-color="#8fc8f4" stop-opacity="0"/></linearGradient></defs>
-    ${grid}
-    <path d="M${padding.left} ${y(0)}H${width - padding.right}" class="valuation-history-zero"/>
-    <path d="${area}" fill="url(#valuation-history-fill)"/>
-    <path d="${line}" class="valuation-history-line" pathLength="1"/>
-    <line x1="${x(lastIndex)}" x2="${x(lastIndex)}" y1="${padding.top}" y2="${height - padding.bottom}" class="valuation-history-guide" data-valuation-history-guide/>
-    <circle cx="${x(lastIndex)}" cy="${y(points[lastIndex]!.score)}" r="5" class="valuation-history-current" data-valuation-history-dot/>
-    <text x="${padding.left}" y="${height - 8}" class="valuation-history-date">${escapeHtml(formatDate(points[0]!.date))}</text>
-    <text x="${width - padding.right}" y="${height - 8}" text-anchor="end" class="valuation-history-date">${escapeHtml(formatDate(points[lastIndex]!.date))}</text>
-  </svg>`;
-
-  const svg = root.querySelector<SVGElement>("svg")!;
-  const guide = svg.querySelector<SVGLineElement>("[data-valuation-history-guide]");
-  const dot = svg.querySelector<SVGCircleElement>("[data-valuation-history-dot]");
-  const readout = root.querySelector<HTMLElement>("[data-valuation-history-readout]");
-  const inspect = (index: number) => {
-    const point = points[index]!;
-    const pointX = x(index);
-    guide?.setAttribute("x1", pointX.toFixed(1));
-    guide?.setAttribute("x2", pointX.toFixed(1));
-    dot?.setAttribute("cx", pointX.toFixed(1));
-    dot?.setAttribute("cy", y(point.score).toFixed(1));
-    const date = readout?.querySelector("time");
-    const value = readout?.querySelector("strong");
-    if (date) date.textContent = formatDate(point.date);
-    if (value) value.textContent = formatScore(point.score);
-  };
-  svg.addEventListener("pointermove", (event) => {
-    const rect = svg.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-    inspect(Math.round(ratio * lastIndex));
-  });
-  svg.addEventListener("pointerleave", () => inspect(lastIndex));
-}
-
 function renderHistory(dashboard: BitcoinValuationDashboard): void {
   const root = document.querySelector<HTMLElement>("[data-valuation-history]");
   const state = document.querySelector<HTMLElement>("[data-history-state]");
   if (!root) return;
   if (dashboard.historyStatus === "ready" && dashboard.history.length >= 1) {
     if (state) state.textContent = dashboard.history.length === 1 ? "Tracking started" : `${dashboard.history.length} observations`;
-    renderHistoryChart(root, dashboard.history);
+    const points = dashboard.history.map(p=>({date:p.date,value:p.score}));
+    drawSeries(root,points,{title:"Bitcoin valuation", format:formatScore,
+      extent:[Math.min(dashboard.scaleMin,...points.map(p=>p.value)),Math.max(dashboard.scaleMax,...points.map(p=>p.value))],bands:[-.25,.25]});
     return;
   }
   if (state) state.textContent = "Awaiting dates";
@@ -239,6 +176,8 @@ function renderHistory(dashboard: BitcoinValuationDashboard): void {
 }
 
 function renderUnavailable(): void {
+  setText("[data-valuation-history]", "Valuation history unavailable.");
+  setText("[data-history-state]", "Feed offline");
   setText("[data-valuation-status]", "Feed unavailable");
   const instrument = document.querySelector<HTMLElement>("[data-valuation-instrument]");
   instrument?.classList.add("is-unavailable");
@@ -248,7 +187,14 @@ function renderUnavailable(): void {
 
 function renderMarket(dashboard: MarketDashboard): void {
   const bitcoin = dashboard.metrics.find((metric) => metric.id === "bitcoin");
-  if (!bitcoin || bitcoin.status !== "ready") return;
+  const root = document.querySelector<HTMLElement>("[data-btc-series]")!;
+  const prices = bitcoin?.points.map(p=>({date:p.timestamp.slice(0,10),value:p.value})) ?? [];
+  drawSeries(root,prices,{title:"Bitcoin price",format:v=>"$"+v.toLocaleString("en-US",{maximumFractionDigits:0})});
+  if (!bitcoin || bitcoin.status !== "ready") {
+    setText("[data-bitcoin-price]","Unavailable");
+    setText("[data-bitcoin-change]","Market feed offline");
+    return;
+  }
   setText("[data-bitcoin-price]", formatPrice(bitcoin));
   const change = bitcoin.change;
   setText("[data-bitcoin-change]", change === null ? "24h change unavailable" : `${change > 0 ? "+" : ""}${change.toFixed(2)}% · 24h`);
@@ -292,6 +238,7 @@ export async function bootValuation(): Promise<void> {
 
   if (marketResult.status === "fulfilled") renderMarket(marketResult.value);
   else {
+    setText("[data-btc-series]", "Price history unavailable.");
     setText("[data-bitcoin-price]", "Unavailable");
     setText("[data-bitcoin-change]", "Market feed offline");
   }

@@ -12,59 +12,29 @@
     <link rel="stylesheet" href="public-redesign.css" />
     <link rel="stylesheet" href="brand.css" />
     <link rel="stylesheet" href="valuation-premium.css" />
+    <link rel="stylesheet" href="desk.css" />
   </head>
   <body class="aq-site aq-valuation-page aq-atlas-detail" data-valuation-page>
-    <header class="site-header" aria-label="Primary navigation">
-      <div class="shell header-inner">
-        <a class="brand" href="index.html" aria-label="AstravaQuant home">
-          <svg class="brand-mark" viewBox="0 0 164 150" aria-hidden="true">
-            <path
-              d="M82 10 151 138 82 101 13 138Z"
-              fill="none"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="14"
-            />
-          </svg>
-          <span class="brand-copy">
-            <strong>AstravaQuant</strong>
-            <span>Quantitative intelligence</span>
-          </span>
-        </a>
+    <header class="site-header desk-header">
+      <div class="header-inner">
+        <a class="desk-brand" href="index.html"><img src="assets/astravaquant-mark-temporary.svg" alt="" width="30" height="30" />AstravaQuant</a>
         <nav class="site-nav" aria-label="Main navigation">
           <a href="index.html">Overview</a>
-          <a href="models.html#trend">Trend</a>
-          <a class="is-active" href="valuation.html">Valuation</a>
+          <a href="models.html">Models</a>
+          <a href="backtesting.html">Backtest</a>
+          <a href="valuation.html" class="is-active" aria-current="page">Valuation</a>
           <a href="liquidity.html">Liquidity</a>
+          <a href="onchain.html">On-chain</a>
           <a href="research.html">Research</a>
-          <a href="about.html">About</a>
         </nav>
-        <div class="header-meta">Published valuation</div>
+        <div class="desk-utils"><button data-command title="Find a page or model (Ctrl K)" aria-label="Search research"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg><kbd>Ctrl K</kbd></button><a href="research-terminal.html">Workspace ↗</a></div>
       </div>
     </header>
 
     <main>
-      <section class="aq-hero valuation-hero">
-        <div class="valuation-hero-field" aria-hidden="true"><i></i><i></i><i></i><span></span><span></span></div>
-        <div class="shell shell-narrow aq-method-shell">
-          <div class="aq-hero-copy reveal">
-            <p class="aq-kicker">Bitcoin / relative valuation</p>
-            <h1 class="aq-page-title">Where the market sits on value.</h1>
-            <p class="aq-lead">
-              A 17-input composite across fundamentals, technical condition, and sentiment—standardized against history and published with dated evidence.
-            </p>
-          </div>
-
-          <aside class="valuation-hero-aside reveal" aria-label="Valuation model overview">
-            <span>Model architecture</span>
-            <strong>17 inputs <i>/</i> 3 lenses</strong>
-            <p>Relative historical condition. Never a dollar price target.</p>
-            <div class="aq-inline-actions">
-              <a class="button" href="valuation-methodology.html">Methodology</a>
-              <a class="button" href="backtesting.html">Backtesting</a>
-            </div>
-          </aside>
-        </div>
+      <section class="desk-wrap desk-title">
+        <div><p class="desk-label">17 inputs · Bitcoin</p><h1>Bitcoin valuation</h1></div>
+        <div class="desk-actions"><a href="index.html#value">View replay</a><a href="valuation-methodology.html">Methodology</a><a class="desk-primary" href="backtesting.html?model=bitcoin-valuation">Run backtest ↗</a></div>
       </section>
 
       <section class="aq-page-section valuation-command-section">
@@ -86,7 +56,7 @@
                   <span class="valuation-state" data-valuation-state>Verifying</span>
                 </div>
                 <p class="valuation-definition">
-                  Positive readings indicate greater modeled value in the workbook orientation. The score describes relative condition—not fair value in dollars.
+                  Higher readings indicate more value relative to Bitcoin’s history.
                 </p>
                 <div class="valuation-score-context">
                   <div><span>Bitcoin spot</span><strong data-bitcoin-price>Loading</strong><small data-bitcoin-change>Live market feed</small></div>
@@ -116,6 +86,15 @@
             </div>
           </article>
         </div>
+      </section>
+
+      <section class="desk-box desk-wrap val-history">
+        <div class="desk-row"><h2>Price and valuation history</h2><small data-history-state>Checking workbook</small></div>
+        <div class="val-charts">
+          <article><h3>Bitcoin · USD</h3><div data-btc-series>Loading price history…</div></article>
+          <article><h3>Published composite · σ</h3><div data-valuation-history>Loading dated scores…</div></article>
+        </div>
+        <small data-value-range>Each chart shows its available dates. Use the backtest to compare matching dates.</small>
       </section>
 
       <section class="aq-page-section valuation-lenses-section">
@@ -150,7 +129,7 @@
       </section>
 
       <section class="aq-page-section valuation-evidence-section">
-        <div class="shell shell-narrow valuation-lower-grid">
+        <div class="shell shell-narrow">
           <article class="valuation-dispersion reveal">
             <div class="valuation-panel-head">
               <div><p class="aq-section-label">04 / Cross-sectional view</p><h2>Input dispersion.</h2><p>Every component positioned on the same standardized axis.</p></div>
@@ -159,13 +138,7 @@
             <div class="valuation-dot-plot" data-dispersion-plot><p class="valuation-empty-copy">Loading verified inputs.</p></div>
           </article>
 
-          <article class="valuation-history reveal">
-            <div class="valuation-panel-head">
-              <div><p class="aq-section-label">05 / Dated evidence</p><h2>Forward-test history.</h2><p>No backfilled substitutes. Only published observations.</p></div>
-              <span class="aq-table-label" data-history-state>Checking</span>
-            </div>
-            <div class="valuation-history-stage" data-valuation-history><p class="valuation-empty-copy">Checking for dated observations.</p></div>
-          </article>
+
         </div>
       </section>
     </main>

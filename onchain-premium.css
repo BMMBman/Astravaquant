@@ -20,7 +20,6 @@ body.aq-onchain-page .aq-lead { max-width: 790px; }
 .aq-onchain-command-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, .75fr); gap: 18px; }
 .aq-sentiment-card,
 .aq-desk-brief,
-.aq-chart-card,
 .aq-cq-card { border: 1px solid var(--onchain-line); background: linear-gradient(145deg, rgba(14, 29, 45, .98), rgba(7, 18, 29, .98)); box-shadow: 0 26px 70px rgba(0, 0, 0, .24); }
 
 .aq-sentiment-card { padding: clamp(20px, 3vw, 34px); }
@@ -69,24 +68,6 @@ body.aq-onchain-page .aq-lead { max-width: 790px; }
 .aq-desk-note span { flex: 0 0 auto; width: 7px; height: 7px; margin-top: 4px; border-radius: 50%; background: #67d2b5; box-shadow: 0 0 16px rgba(103, 210, 181, .55); }
 
 .aq-onchain-library { border-top: 1px solid rgba(118, 217, 239, .1); }
-.aq-onchain-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
-.aq-onchain-toolbar button { min-height: 42px; padding: 0 16px; border: 1px solid var(--onchain-line); border-radius: 999px; color: #91a5b1; background: rgba(8, 19, 30, .75); font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; transition: border-color 160ms ease, color 160ms ease, background 160ms ease; }
-.aq-onchain-toolbar button:hover,
-.aq-onchain-toolbar button.is-active { border-color: rgba(118, 217, 239, .55); color: #e8f8fb; background: rgba(50, 133, 164, .16); }
-.aq-onchain-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.aq-chart-card { min-width: 0; overflow: hidden; }
-.aq-chart-card > header { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 82px; padding: 16px 18px; border-bottom: 1px solid var(--onchain-line); }
-.aq-chart-card > header span { display: block; color: #6e8999; font-size: .65rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-.aq-chart-card h3 { margin: 4px 0 0; color: #f2eee5; font: 600 clamp(.98rem, 1.4vw, 1.18rem)/1.25 var(--aq-font-body); }
-.aq-chart-card > header a { flex: 0 0 auto; color: #8edce1; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.aq-chart-frame { position: relative; height: clamp(500px, 31vw, 620px); background: #f7f7f7; }
-.aq-chart-frame iframe { position: relative; z-index: 1; display: block; width: 100%; height: 100%; border: 0; background: #fff; opacity: 0; transition: opacity 220ms ease; }
-.aq-chart-card.is-loaded .aq-chart-frame iframe { opacity: 1; }
-.aq-chart-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #66808e; background: linear-gradient(110deg, #0a1622 20%, #102436 42%, #0a1622 64%); background-size: 220% 100%; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; animation: aq-chart-shimmer 1.8s linear infinite; }
-.aq-chart-card.is-loaded .aq-chart-loading { display: none; }
-.aq-chart-card > footer { padding: 12px 18px; border-top: 1px solid var(--onchain-line); color: #718693; font-size: .7rem; letter-spacing: .03em; }
-.aq-filter-empty { padding: 40px; border: 1px solid var(--onchain-line); color: #8195a1; text-align: center; }
-
 .aq-cryptoquant-watch { border-top: 1px solid rgba(118, 217, 239, .1); }
 .aq-cq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .aq-cq-card { padding: clamp(22px, 3vw, 32px); }
@@ -100,10 +81,6 @@ body.aq-onchain-page .aq-lead { max-width: 790px; }
 
 @keyframes aq-chart-shimmer { to { background-position: -220% 0; } }
 
-@media (max-width: 1850px) {
-  .aq-onchain-grid { grid-template-columns: 1fr; }
-  .aq-chart-frame { height: clamp(560px, 50vw, 760px); }
-}
 
 @media (max-width: 1080px) {
   .aq-onchain-command-grid { grid-template-columns: 1fr; }
@@ -113,33 +90,35 @@ body.aq-onchain-page .aq-lead { max-width: 790px; }
 
 @media (max-width: 720px) {
   .aq-onchain-command-grid,
-  .aq-onchain-grid,
-  .aq-cq-grid { gap: 12px; }
-  .aq-sentiment-card > header,
-  .aq-chart-card > header { align-items: start; }
+  .aq-cq-grid { gap: 12px; grid-template-columns:1fr; }
+  .aq-sentiment-card > header { align-items: start; }
   .aq-sentiment-layout { grid-template-columns: 1fr; }
   .aq-sentiment-stats { grid-template-columns: 1fr; }
   .aq-sentiment-stats > div + div { border-top: 1px solid var(--onchain-line); border-left: 0; }
   .aq-desk-brief dl { display: block; }
-  .aq-onchain-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .aq-onchain-toolbar button { width: 100%; padding: 0 10px; }
-  .aq-chart-card > header { min-height: 92px; padding: 14px; }
-  .aq-chart-frame { height: 430px; }
-  .aq-chart-card > footer { padding: 11px 14px; }
   .aq-cq-card ul { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 430px) {
   .aq-source-state { display: none; }
   .aq-fng-axis { font-size: .58rem; }
-  .aq-onchain-toolbar { grid-template-columns: 1fr; }
-  .aq-chart-card > header { display: grid; }
-  .aq-chart-card > header a { justify-self: start; }
-  .aq-chart-frame { height: 390px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aq-fng-needle,
-  .aq-chart-frame iframe { transition: none; }
-  .aq-chart-loading { animation: none; }
+  .aq-fng-needle { transition: none; }
+}
+#library { margin-bottom:24px; }
+#library:fullscreen { overflow:auto; }
+.chart-finder { display:grid; grid-template-columns:1fr 1fr 2fr; gap:10px; margin:12px 18px; }
+.chart-finder>* { min-width:0; }
+.chart-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:12px 18px; }
+.chart-actions a { margin-left:auto; color:var(--glacier); font:14px var(--ui); }
+.chart-viewport { overflow:auto; }
+.chart-viewport iframe { display:block; height:clamp(620px,78vh,960px); width:100%; min-width:1040px; border:none; }
+#library>p { padding:8px 18px; font:13px/1.6 var(--ui); color:var(--steel); }
+#library [data-count] { font:12px var(--digits); color:var(--steel); }
+@media(max-width:760px) {
+ .chart-finder { grid-template-columns:1fr 1fr; }
+ .chart-finder [data-chart-select] { grid-column:1/-1; }
+ .chart-actions .desk-btn { padding:9px; }
 }

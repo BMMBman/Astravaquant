@@ -13,7 +13,7 @@ export const currentSignals: ModelSignal[] = [
   },
   {
     id: "mtpi",
-    name: "MTPI Total",
+    name: "Medium Term Trend",
     value: -1,
     state: "SHORT",
     scope: "Medium-term total-market trend model.",
@@ -72,7 +72,7 @@ export const researchLibrary: Omit<PersonalizedResearch, "relevance">[] = [
   {
     id: "crypto-medium-term",
     title: "Medium-Term Crypto Participation",
-    summary: "The Total ES 1D and MTPI Total systems separate daily tactical and medium-term total-market regimes.",
+    summary: "The Total ES 1D and Medium Term Trend systems separate daily tactical and medium-term total-market regimes.",
     href: "research-crypto-participation.html",
     symbols: broadCryptoSymbols
   },

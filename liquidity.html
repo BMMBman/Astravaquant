@@ -12,25 +12,22 @@
     <link rel="stylesheet" href="public-redesign.css" />
     <link rel="stylesheet" href="brand.css" />
     <link rel="stylesheet" href="liquidity-premium.css" />
+    <link rel="stylesheet" href="desk.css" />
   </head>
   <body class="aq-site aq-atlas-detail aq-liquidity-page">
-    <header class="site-header" aria-label="Primary navigation">
-      <div class="shell header-inner">
-        <a class="brand" href="index.html" aria-label="AstravaQuant home">
-          <svg class="brand-mark" viewBox="0 0 164 150" aria-hidden="true">
-            <path d="M82 10 151 138 82 101 13 138Z" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="14" />
-          </svg>
-          <span class="brand-copy"><strong>AstravaQuant</strong><span>Quantitative intelligence</span></span>
-        </a>
+    <header class="site-header desk-header">
+      <div class="header-inner">
+        <a class="desk-brand" href="index.html"><img src="assets/astravaquant-mark-temporary.svg" alt="" width="30" height="30" />AstravaQuant</a>
         <nav class="site-nav" aria-label="Main navigation">
           <a href="index.html">Overview</a>
-          <a href="models.html#trend">Trend</a>
+          <a href="models.html">Models</a>
+          <a href="backtesting.html">Backtest</a>
           <a href="valuation.html">Valuation</a>
-          <a class="is-active" href="liquidity.html">Liquidity</a>
+          <a href="liquidity.html" class="is-active" aria-current="page">Liquidity</a>
+          <a href="onchain.html">On-chain</a>
           <a href="research.html">Research</a>
-          <a href="about.html">About</a>
         </nav>
-        <div class="header-meta">Macro research</div>
+        <div class="desk-utils"><button data-command title="Find a page or model (Ctrl K)" aria-label="Search research"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg><kbd>Ctrl K</kbd></button><a href="research-terminal.html">Workspace ↗</a></div>
       </div>
     </header>
 
@@ -39,11 +36,9 @@
         <div class="shell shell-wide aq-liquidity-hero-grid">
           <div class="aq-liquidity-hero-copy reveal">
             <p class="aq-liquidity-eyebrow"><span></span>Macro liquidity / weekly</p>
-            <h1 id="liquidity-title">Net Fed<br /><em>liquidity.</em></h1>
+            <h1 id="liquidity-title">Net Fed liquidity</h1>
             <p>
-              A transparent view of the Federal Reserve balance sheet after the largest
-              cash offsets and funding facilities. Built to show the level, the direction,
-              and the drivers—not to manufacture a trading signal.
+              Track the Federal Reserve balance sheet, cash offsets and funding facilities week by week.
             </p>
             <div class="aq-liquidity-hero-actions">
               <a class="button primary" href="#liquidity-history">Inspect history</a>

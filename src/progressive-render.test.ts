@@ -74,16 +74,16 @@ describe("progressive page rendering", () => {
 
     expect(html).toContain("home-premium.css");
     expect(html).toContain("data-home-hero-snapshot");
-    expect(html).toContain("Quantitative intelligence.");
+    expect(html).toContain("Market overview");
     expect(html).not.toContain("One view of the market.");
     expect(html).not.toContain("aq-overview-instruments");
-    expect(html).toContain("aq-world-network");
+    expect(html).toContain("data-tape");
     expect(html).toContain('id="signal-history"');
     expect(html).not.toContain("Loading published trend readings.");
     expect(html).not.toContain("data-home-performance");
     expect(html).not.toContain("Performance, with context.");
     expect(html).toContain("data-home-forward-summary");
-    expect(html).toContain("The signal, over time.");
+    expect(html).toContain("Forward-test history");
     expect(html).toContain('href="research-terminal.html"');
   });
 
@@ -91,7 +91,7 @@ describe("progressive page rendering", () => {
     const html = readFileSync(new URL("models.html", root), "utf8");
 
     expect(html).toContain("models-premium.css");
-    expect(html).toContain("Forward-tested evidence.");
+    expect(html).toContain("Trend models");
     expect(html).toContain('id="rotation"');
     expect(html).not.toContain("One template across every public model.");
   });

@@ -218,7 +218,7 @@ function trendMarkup(workbook: WorkbookDashboard): string {
   const series = new Map(workbook.scoreSeries.map((item) => [item.id, item]));
   const cards = [
     ["sniper1d", "Total ES 1D / 1D SNIPER V1"],
-    ["mtpi", "MTPI Total / Medium-Term"],
+    ["mtpi", "Medium Term Trend"],
     ["liquiditytpi", "Liquidity Trend TPI / Global Liquidity"],
     ["btc6d", "BTC 6D / Sniper V1"],
     ["eth6d", "ETH 6D / Sniper V1"],

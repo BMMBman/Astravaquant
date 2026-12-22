@@ -1,5 +1,9 @@
+import { publicModel, requestedModel } from "./model-links.js";
+import { simulate, type SimulationRow } from "../shared/simulation.js";
+import { drawSeries } from "./series-chart.js";
 import type {
   BitcoinValuationDashboard,
+  MarketDashboard,
   WorkbookDashboard,
   WorkbookScorePoint,
   WorkbookScoreSeries,
@@ -65,13 +69,7 @@ function classificationFor(
   regime: BacktestRegime | null
 ): { label: string; tone: "good" | "warn" | "bad" | "neutral" } {
   if (score === null || regime === null) return { label: "Unavailable", tone: "neutral" };
-  if (series.id === "mrpi") {
-    if (score <= -0.75) return { label: "Strong Tightening", tone: "bad" };
-    if (score < -0.25) return { label: "Tightening", tone: "warn" };
-    if (score <= 0.25) return { label: "Neutral", tone: "neutral" };
-    return { label: score >= 0.75 ? "Strong Easing" : "Easing", tone: "good" };
-  }
-  if (series.id === "bitcoin-valuation") {
+  if (series.id === "mrpi" || series.id === "bitcoin-valuation") {
     return { label: series.regimeLabels[regime], tone: regime === "risk_on" ? "good" : regime === "risk_off" ? "bad" : "neutral" };
   }
   return { label: regime === "risk_on" ? "Risk-on" : regime === "risk_off" ? "Risk-off" : "Neutral", tone: regime === "risk_on" ? "good" : regime === "risk_off" ? "bad" : "neutral" };
@@ -81,7 +79,7 @@ function coreSeries(series: WorkbookScoreSeries): BacktestSeries {
   const isMrpi = series.id === "mrpi";
   return {
     ...series,
-    label: isMrpi ? "10US Treasury Module" : series.label,
+    label: isMrpi ? "10US Treasury Module" : series.id === "sniper1d" ? "Total ES 1D Sniper" : series.label,
     extent: [-1, 1],
     defaultThresholds: isMrpi ? [-0.25, 0.25] : [-0.25, 0.25],
     thresholdStep: 0.05,
@@ -119,68 +117,46 @@ function windowSeries(series: BacktestSeries, period: BacktestPeriod): BacktestS
   return { ...series, points: series.points.filter((point) => point.date >= startDate) };
 }
 
-function chartMarkup(series: BacktestSeries, negativeThreshold: number, positiveThreshold: number): string {
-  const points = series.points;
-  if (points.length < 1) return "";
-  const width = 1000;
-  const height = 320;
-  const paddingX = 28;
-  const paddingY = 22;
-  const [minimum, maximum] = series.extent;
-  const span = maximum - minimum;
-  const x = (index: number) => points.length === 1 ? width / 2 : paddingX + (index / (points.length - 1)) * (width - paddingX * 2);
-  const y = (score: number) => paddingY + ((maximum - score) / span) * (height - paddingY * 2);
-  const line = points.map((point, index) => `${index ? "L" : "M"}${x(index).toFixed(1)} ${y(point.score).toFixed(1)}`).join(" ");
-  const area = `${line} L${x(points.length - 1).toFixed(1)} ${y(minimum).toFixed(1)} L${x(0).toFixed(1)} ${y(minimum).toFixed(1)} Z`;
-  const current = points.at(-1)!;
-  const currentX = x(points.length - 1).toFixed(1);
-  const currentY = y(current.score).toFixed(1);
-  return `
-    <defs><linearGradient id="backtest-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8caed3" stop-opacity=".32"/><stop offset="1" stop-color="#8caed3" stop-opacity="0"/></linearGradient></defs>
-    <rect x="${paddingX}" y="${y(positiveThreshold).toFixed(1)}" width="${width - paddingX * 2}" height="${(y(negativeThreshold) - y(positiveThreshold)).toFixed(1)}" fill="rgba(185,181,174,.035)"/>
-    <path d="M${paddingX} ${y(positiveThreshold).toFixed(1)} H${width - paddingX}" class="backtest-threshold"/>
-    <path d="M${paddingX} ${y(negativeThreshold).toFixed(1)} H${width - paddingX}" class="backtest-threshold"/>
-    <path d="M${paddingX} ${y(0).toFixed(1)} H${width - paddingX}" class="backtest-zero"/>
-    ${points.length > 1 ? `<path d="${area}" fill="url(#backtest-area)"/><path d="${line}" class="backtest-line"/>` : `<circle cx="${currentX}" cy="${currentY}" r="15" class="backtest-current-halo"/>`}
-    <line x1="${currentX}" x2="${currentX}" y1="${paddingY}" y2="${height - paddingY}" class="chart-hover-guide" data-backtest-guide/>
-    <circle cx="${currentX}" cy="${currentY}" r="6" class="backtest-current" data-backtest-hover/>
-  `;
-}
+const currency = (value:number) => "$"+value.toLocaleString("en-US",{maximumFractionDigits:0});
+const percent = (value:number) => (value*100).toFixed(2)+"%";
 
-function bindChartInspector(series: BacktestSeries): void {
-  const chart = document.querySelector<SVGElement>("[data-backtest-chart]");
-  const inspector = document.querySelector<HTMLElement>("[data-backtest-inspector]");
-  if (!chart || !inspector || series.points.length < 1) return;
-  const guide = chart.querySelector<SVGLineElement>("[data-backtest-guide]");
-  const dot = chart.querySelector<SVGCircleElement>("[data-backtest-hover]");
-  const time = inspector.querySelector("time");
-  const value = inspector.querySelector("strong");
-
-  const inspect = (index: number) => {
-    const point = series.points[index]!;
-    const [minimum, maximum] = series.extent;
-    const x = series.points.length === 1 ? 500 : 28 + (index / (series.points.length - 1)) * 944;
-    const y = 22 + ((maximum - point.score) / (maximum - minimum)) * 276;
-    guide?.setAttribute("x1", x.toFixed(1));
-    guide?.setAttribute("x2", x.toFixed(1));
-    dot?.setAttribute("cx", x.toFixed(1));
-    dot?.setAttribute("cy", y.toFixed(1));
-    if (time) time.textContent = formatDate(point.date);
-    if (value) value.textContent = formatScore(point.score, series.scoreSuffix);
-    inspector.hidden = false;
-  };
-
-  inspect(series.points.length - 1);
-  if (series.points.length === 1) return;
-  chart.onpointermove = (event) => {
-    const rect = chart.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-    inspect(Math.round(ratio * (series.points.length - 1)));
-  };
-  chart.onpointerdown = (event) => {
-    const rect = chart.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-    inspect(Math.round(ratio * (series.points.length - 1)));
+function renderSimulation(rows:SimulationRow[], drawdown:boolean):void {
+  const target = document.querySelector<HTMLElement>("[data-equity]")!;
+  const metrics = document.querySelector<HTMLElement>("[data-performance]")!;
+  const log = document.querySelector<HTMLElement>("[data-trades]")!;
+  const download = document.querySelector<HTMLButtonElement>("[data-download]")!;
+  download.disabled = rows.length < 2;
+  if (download.disabled) {
+    target.classList.remove("desk-plot");
+    target.textContent = "Insufficient overlapping prices and signals. Try a longer window or another asset.";
+    metrics.replaceChildren();
+    log.textContent = "No trades available.";
+    setText("[data-trade-count]", "");
+    return;
+  }
+  const last = rows.at(-1)!;
+  const trades = rows.filter(r=>r.action !== "Hold");
+  const values = [
+    ["Ending value",currency(last.equity)], ["Model return",percent(last.equity/10000-1)],
+    ["Buy & hold",percent(last.benchmark/10000-1)], ["Max drawdown",percent(Math.min(...rows.map(r=>r.drawdown)))]
+  ];
+  metrics.innerHTML = values.map(([name,value])=>`<div>${name}<strong>${value}</strong></div>`).join("");
+  drawSeries(target,rows.map(r=>({date:r.date,value:drawdown?r.drawdown:r.equity,
+    benchmark:drawdown?r.benchmarkDrawdown:r.benchmark})),{format:drawdown?percent:currency,title:drawdown?"Drawdown":"Equity", extent:drawdown ? [Math.min(-.01,...rows.flatMap(r=>[r.drawdown,r.benchmarkDrawdown]))*1.05,0] : undefined});
+  setText("[data-trade-count]", trades.length+" trades");
+  log.innerHTML = trades.length ? `<table><thead><tr><th>Signal date</th><th>Score</th><th>Trade date</th><th>Order</th><th>Price / index</th><th>Portfolio</th></tr></thead>
+    <tbody>${trades.reverse().map(r=>`<tr><td>${escapeHtml(r.signalDate)}</td><td>${formatScore(r.score)}</td><td>${escapeHtml(r.date)}</td>
+    <td class="${r.action === "Buy"?"up":"down"}">${r.action}</td><td>${r.price.toFixed(2)}</td><td>${currency(r.equity)}</td></tr>`).join("")}</tbody></table>`
+    : "No trades triggered. The model stayed in cash.";
+  download.onclick = () => {
+    const csv = [Object.keys(last).join(","), ...rows.map(r=>Object.values(r).join(","))].join("\r\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([csv], {type:"text/csv"}));
+    const model = document.querySelector<HTMLSelectElement>("[data-series-select]")!.value;
+    const asset = document.querySelector<HTMLSelectElement>("[data-underlying]")!.value;
+    link.download = `astravaquant-hypothetical-${publicModel(model)}-${asset}-${last.date}.csv`;
+    link.click();
+    setTimeout(()=> URL.revokeObjectURL(link.href),1000);
   };
 }
 
@@ -220,10 +196,10 @@ function renderSeries(
   transitionLimit: number
 ): void {
   const analysis = analyzeScoreSeries(series.points, negativeThreshold, positiveThreshold);
-  const chart = document.querySelector<SVGElement>("[data-backtest-chart]");
   const empty = document.querySelector<HTMLElement>("[data-backtest-empty]");
-  if (chart) chart.innerHTML = chartMarkup(series, negativeThreshold, positiveThreshold);
-  bindChartInspector(series);
+  drawSeries(document.querySelector<HTMLElement>("[data-score-chart]")!,
+    series.points.map(p=>({date:p.date,value:p.score})),{title:series.label,extent:series.extent,
+      format:v=>formatScore(v,series.scoreSuffix),bands:[negativeThreshold,positiveThreshold]});
   if (empty) {
     empty.hidden = analysis.observations > 0;
     empty.textContent = series.message ?? "No valid dated observations are available.";
@@ -242,16 +218,6 @@ function renderSeries(
     classificationNode.textContent = classification.label;
     classificationNode.classList.remove("status-good", "status-warn", "status-bad", "status-neutral");
     classificationNode.classList.add(`status-${classification.tone}`);
-  }
-
-  const axis = document.querySelector<HTMLElement>("[data-backtest-axis]");
-  if (axis) {
-    const middle = series.points[Math.floor((series.points.length - 1) / 2)];
-    axis.innerHTML = analysis.startDate && analysis.endDate
-      ? series.points.length === 1
-        ? `<span></span><span>${escapeHtml(formatDate(analysis.startDate))}</span><span></span>`
-        : `<span>${escapeHtml(formatDate(analysis.startDate))}</span><span>${escapeHtml(formatDate(middle?.date ?? analysis.startDate))}</span><span>${escapeHtml(formatDate(analysis.endDate))}</span>`
-      : "";
   }
 
   const transitions = document.querySelector<HTMLElement>("[data-transition-list]");
@@ -285,6 +251,11 @@ export async function bootBacktesting(): Promise<void> {
   const positiveInput = document.querySelector<HTMLInputElement>("[data-positive-threshold]");
   if (!seriesSelect || !negativeInput || !positiveInput) return;
 
+  const asset = document.querySelector<HTMLSelectElement>("[data-underlying]")!;
+  const cost = document.querySelector<HTMLInputElement>("[data-cost]")!;
+  const priceTask = apiRequest<MarketDashboard>("/api/markets", {signal:AbortSignal.timeout(20000)}).catch(()=>null);
+  let markets: MarketDashboard | null | undefined;
+  let drawdown = false;
   const [workbookResult, valuationResult] = await Promise.allSettled([
     apiRequest<WorkbookDashboard>("/api/workbook", { signal: AbortSignal.timeout(15_000) }),
     apiRequest<BitcoinValuationDashboard>("/api/valuation", { signal: AbortSignal.timeout(15_000) })
@@ -323,7 +294,12 @@ export async function bootBacktesting(): Promise<void> {
   seriesSelect.innerHTML = series.map((candidate) => `<option value="${escapeHtml(candidate.id)}">${escapeHtml(candidate.label)}</option>`).join("");
   const mediumTermTrend = series.find((candidate) => candidate.id === "mtpi" && candidate.status === "ready");
   const valuation = series.find((candidate) => candidate.id === "bitcoin-valuation" && candidate.points.length > 0);
-  seriesSelect.value = (mediumTermTrend ?? valuation ?? series[0])!.id;
+  const requested = requestedModel();
+  seriesSelect.value = (series.find(s=>s.id === requested) ?? mediumTermTrend ?? valuation ?? series[0])!.id;
+  const matchAsset = () => {
+    asset.value = seriesSelect.value === "ndx6d" ? "nasdaq" : seriesSelect.value === "eth6d" ? "ethereum" : "bitcoin";
+  };
+  matchAsset();
 
   let period: BacktestPeriod = "90D";
   const compactMobile = window.matchMedia("(max-width: 640px)").matches;
@@ -350,6 +326,10 @@ export async function bootBacktesting(): Promise<void> {
   const rerender = (resetObservations = false) => {
     if (resetObservations) observationLimit = observationBatch;
     const fullSeries = selectedSeries();
+    if (+negativeInput.value === 0 && +positiveInput.value === 0) {
+      if (document.activeElement === negativeInput) positiveInput.value = positiveInput.step;
+      else negativeInput.value = "-" + negativeInput.step;
+    }
     const negative = Number(negativeInput.value);
     const positive = Number(positiveInput.value);
     thresholds.set(fullSeries.id, [negative, positive]);
@@ -357,6 +337,15 @@ export async function bootBacktesting(): Promise<void> {
     setText("[data-positive-value]", formatScore(positive, fullSeries.scoreSuffix));
     const visibleSeries = windowSeries(fullSeries, period);
     if (negative < positive) {
+      setText("[data-fees]",cost.value+" bps");
+      const metric = markets?.metrics.find(m=>m.id===asset.value);
+      const rows = simulate(visibleSeries.points,metric?.points ?? [],negative,positive,Number(cost.value));
+      if (markets !== undefined) {
+        renderSimulation(rows,drawdown);
+        setText("[data-test-range]",rows.length
+          ? metric!.label+" · "+metric!.source+" · "+rows[0]!.date+" — "+rows.at(-1)!.date+" · "+rows.length+" prices"
+          : "No overlapping market history");
+      }
       renderSeries(visibleSeries, fullSeries.points.length, negative, positive, observationLimit, transitionLimit);
       document.querySelector<HTMLButtonElement>("[data-show-more-observations]")?.addEventListener("click", () => {
         observationLimit += observationBatch;
@@ -364,7 +353,23 @@ export async function bootBacktesting(): Promise<void> {
       });
     }
   };
+  document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(button=>button.onclick = () => {
+    drawdown = button.dataset.view === "drawdown";
+    document.querySelectorAll("[data-view]").forEach(node=>node.setAttribute("aria-pressed",String(node===button)));
+    rerender();
+  });
+  document.querySelector<HTMLButtonElement>("[data-reset]")!.onclick = () => {
+    thresholds.set(selectedSeries().id,selectedSeries().defaultThresholds);
+    cost.value = "10";
+    matchAsset();
+    syncControls();
+    document.querySelector<HTMLButtonElement>('[data-backtest-period="90D"]')!.click();
+    document.querySelector<HTMLButtonElement>('[data-view="equity"]')!.click();
+  };
+  asset.onchange = cost.oninput = () => rerender();
   seriesSelect.addEventListener("change", () => {
+    matchAsset();
+    history.replaceState(null,"","?model="+publicModel(seriesSelect.value));
     syncControls();
     rerender(true);
   });
@@ -380,5 +385,7 @@ export async function bootBacktesting(): Promise<void> {
     });
   });
   syncControls();
+  rerender();
+  markets = await priceTask;
   rerender();
 }

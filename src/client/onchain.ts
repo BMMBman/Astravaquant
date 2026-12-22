@@ -1,3 +1,4 @@
+import { checkonchainCharts as charts } from "../data/checkonchain-catalog.js";
 import type { FearGreedPoint, OnchainSentimentDashboard } from "../shared/contracts.js";
 import { apiRequest } from "./api.js";
 
@@ -62,9 +63,78 @@ function renderSentiment(dashboard: OnchainSentimentDashboard): void {
 }
 
 function bootFrames(): void {
-  document.querySelectorAll<HTMLIFrameElement>("iframe[data-onchain-chart]").forEach((frame) => {
-    frame.addEventListener("load", () => frame.closest(".aq-chart-card")?.classList.add("is-loaded"), { once: true });
-  });
+  const featured = ["unrealised-pctsupplyinprofit-all","unrealised-sthmvrv-indicator","unrealised-nupl",
+    "mining-puellmultiple","pricing-pricing-mvrv-bands","realised-sopr-zscore",
+    "unrealised-supply-profitloss-ratio-sth","unrealised-sthcostbasis-delta"];
+  const query = document.querySelector<HTMLInputElement>("[data-query]")!;
+  const group = document.querySelector<HTMLSelectElement>("[data-group]")!;
+  const select = document.querySelector<HTMLSelectElement>("[data-chart-select]")!;
+  const frame = document.querySelector<HTMLIFrameElement>("[data-chart-view]")!;
+  const origin = document.querySelector<HTMLAnchorElement>("[data-origin]")!;
+  const star = document.querySelector<HTMLButtonElement>("[data-star]")!;
+  const theme = document.querySelector<HTMLButtonElement>("[data-theme]")!;
+  const notice = document.querySelector<HTMLElement>("[data-chart-notice]")!;
+  const key = "aq-saved-charts";
+  let saved = new Set<string>();
+  try { saved = new Set(JSON.parse(localStorage.getItem(key) ?? "[]")); } catch { /* Session only */ }
+  let light = false;
+  let current = new URLSearchParams(location.search).get("chart") ?? featured[0]!;
+  for (const label of ["All charts","Daily","Saved",...new Set(charts.map(c=>c.category))]) {
+    group.add(new Option(label,label));
+  }
+  function show() {
+    const chart = charts.find(c=>c.id===select.value);
+    const external = chart?.module === "premium";
+    notice.hidden = !!chart && !external;
+    notice.textContent = external ? "Advanced chart · Access may require a Checkonchain account. Open at source." : "No matching charts. Try another search or category.";
+    frame.parentElement!.hidden = !chart || external;
+    origin.hidden = !chart;
+    star.disabled = !chart;
+    theme.disabled = !chart || external;
+    if (!chart) { frame.removeAttribute("src"); return; }
+    current = chart.id;
+    history.replaceState(null,"","?chart="+encodeURIComponent(current)+location.hash);
+    const url = light || external ? chart.url : chart.url.replace("_light.html","_dark.html");
+    origin.href = url;
+    if (external) frame.removeAttribute("src");
+    else if (frame.src !== url) frame.src = url;
+    frame.title = "Checkonchain · "+chart.title;
+    star.textContent = saved.has(current) ? "★ Saved" : "☆ Save";
+    star.setAttribute("aria-pressed",String(saved.has(current)));
+  }
+  function filter() {
+    const words = query.value.toLowerCase().trim().split(/\s+/);
+    const results = charts.filter(c=>{
+      const match = group.value==="Daily" ? featured.includes(c.id) : group.value==="Saved" ? saved.has(c.id) :
+        group.value==="All charts" || group.value===c.category;
+      return match && words.every(word=>(c.title+" "+c.category+" "+c.id).toLowerCase().includes(word));
+    }).sort((a,b)=>(featured.indexOf(a.id)+1 || 999)-(featured.indexOf(b.id)+1 || 999));
+    select.replaceChildren(...results.map(c=>new Option(c.title,c.id)));
+    if (results.some(c=>c.id===current)) select.value = current;
+    setText("[data-count]",results.length+" of "+charts.length+" charts");
+    show();
+  }
+  group.onchange = filter;
+  select.onchange = show;
+  let timer = 0;
+  query.oninput = () => {
+    group.value="All charts";
+    clearTimeout(timer);
+    timer = window.setTimeout(filter,300);
+  };
+  theme.onclick = () => { light=!light; theme.textContent=light?"Dark chart":"Light chart"; show(); };
+  star.onclick = () => {
+    if (saved.has(current)) saved.delete(current); else saved.add(current);
+    try { localStorage.setItem(key,JSON.stringify([...saved])); } catch { /* Session only */ }
+    filter();
+  };
+  const library = document.querySelector<HTMLElement>("#library")!;
+  document.querySelector<HTMLButtonElement>("[data-full]")!.onclick = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else if (library.requestFullscreen) void library.requestFullscreen();
+    else window.open(origin.href,"_blank","noopener");
+  };
+  filter();
 }
 
 export async function bootOnchain(): Promise<void> {

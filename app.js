@@ -2,32 +2,58 @@ document.documentElement.classList.add("js");
 if (document.body) {
 document.body.classList.add("js");
 
-// Keep the public research desk reachable from every primary navigation.
-document.querySelectorAll(".site-nav").forEach((navigation) => {
-  if (navigation.querySelector('a[href="onchain.html"]')) return;
-  const link = document.createElement("a");
-  link.href = "onchain.html";
-  link.textContent = "On-chain";
-  const liquidity = navigation.querySelector('a[href="liquidity.html"]');
-  liquidity?.after(link);
-});
+const command = document.querySelector("[data-command]");
+if (command) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "desk-finder";
+  dialog.innerHTML = '<form method="dialog"><input type="search" placeholder="Find a model, chart or page" aria-label="Find research" autofocus><button>Esc</button></form><nav aria-label="Search results"></nav>';
+  document.body.append(dialog);
+  const entries = [
+    ...Array.from(document.querySelectorAll(".desk-header a:not(.desk-brand)"), a => [a.textContent,a.href]),
+    ["Medium Term Trend","models.html?model=medium-term-trend"], ["Total ES 1D Sniper","models.html?model=sniper1d"],
+    ["Bitcoin · BTC 6D Sniper","models.html?model=btc6d"], ["Ethereum · ETH 6D Sniper","models.html?model=eth6d"],
+    ["Nasdaq 100 · NDX 6D Sniper","models.html?model=ndx6d"], ["Long-Term Trend","models.html?model=ltpi"],
+    ["Liquidity Trend","models.html?model=liquiditytpi"], ["Treasury rates","models.html?model=mrpi"],
+    ["Optimal Asset Selection","models.html#rotation"], ["Checkonchain charts","onchain.html#library"],
+    ["Methodology","methodology.html"], ["Research archive","archive.html"], ["About","about.html"]
+  ];
+  const field = dialog.querySelector("input");
+  const results = dialog.querySelector("nav");
+  function matchPages() {
+    results.replaceChildren();
+    for (const [title, url] of entries) {
+      if (!field.value.trim().toLowerCase().split(/\s+/).every(word => title.toLowerCase().includes(word))) continue;
+      const link = document.createElement("a");
+      link.textContent = title;
+      link.href = url;
+      link.onclick = () => dialog.close();
+      results.append(link);
+    }
+    if (!results.children.length) results.textContent = "No matching research";
+  }
+  command.onclick = () => { field.value = ""; matchPages(); dialog.showModal(); field.focus(); };
+  field.oninput = matchPages;
+  dialog.onkeydown = e => {
+    const links = [...results.children];
+    if (e.key === "Enter" && e.target === field) { e.preventDefault(); links[0]?.click(); }
+    if (["ArrowDown","ArrowUp"].includes(e.key)) {
+      e.preventDefault();
+      (links[links.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1)] || field).focus();
+    }
+  };
+  document.addEventListener("keydown", e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (dialog.open) dialog.close(); else command.click();
+    }
+  });
+}
 
 // Preserve old liquidity deep links while the research now lives on its own page.
 if (document.body.classList.contains("aq-models") && window.location.hash === "#liquidity") {
   window.location.replace("liquidity.html");
 }
 
-// The homepage keeps research navigation inside the Market Atlas.
-if (!document.body.classList.contains("aq-home") && !document.body.classList.contains("aq-atlas-detail")) {
-  document.querySelectorAll(".site-nav").forEach((navigation) => {
-    if (navigation.querySelector('a[href="backtesting.html"]')) return;
-    const link = document.createElement("a");
-    link.href = "backtesting.html";
-    link.textContent = "Backtesting";
-    const models = navigation.querySelector('a[href="models.html"]');
-    navigation.insertBefore(link, models?.nextSibling ?? null);
-  });
-}
 }
 
 (function () {
@@ -95,7 +121,7 @@ if (!document.body.classList.contains("aq-home") && !document.body.classList.con
       });
 
       window.addEventListener("resize", function () {
-        if (window.innerWidth > 860) {
+        if (window.innerWidth > (header.classList.contains("desk-header") ? 1080 : 860)) {
           setOpen(false);
         }
       });

@@ -9,42 +9,43 @@
     <link rel="stylesheet" href="public-redesign.css" />
     <link rel="stylesheet" href="brand.css" />
     <link rel="stylesheet" href="onchain-premium.css" />
+    <link rel="stylesheet" href="desk.css" />
   </head>
   <body class="aq-site aq-atlas-detail aq-onchain-page" data-onchain-page>
-    <header class="site-header" aria-label="Primary navigation">
-      <div class="shell header-inner">
-        <a class="brand" href="index.html" aria-label="AstravaQuant home">
-          <svg class="brand-mark" viewBox="0 0 164 150" aria-hidden="true">
-            <path d="M82 10 151 138 82 101 13 138Z" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="14" />
-          </svg>
-          <span class="brand-copy"><strong>AstravaQuant</strong><span>Quantitative intelligence</span></span>
-        </a>
+    <header class="site-header desk-header">
+      <div class="header-inner">
+        <a class="desk-brand" href="index.html"><img src="assets/astravaquant-mark-temporary.svg" alt="" width="30" height="30" />AstravaQuant</a>
         <nav class="site-nav" aria-label="Main navigation">
           <a href="index.html">Overview</a>
-          <a href="models.html#trend">Trend</a>
+          <a href="models.html">Models</a>
+          <a href="backtesting.html">Backtest</a>
           <a href="valuation.html">Valuation</a>
           <a href="liquidity.html">Liquidity</a>
-          <a class="is-active" href="onchain.html">On-chain</a>
+          <a href="onchain.html" class="is-active" aria-current="page">On-chain</a>
           <a href="research.html">Research</a>
-          <a href="about.html">About</a>
         </nav>
-        <div class="header-meta">Bitcoin research</div>
+        <div class="desk-utils"><button data-command title="Find a page or model (Ctrl K)" aria-label="Search research"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg><kbd>Ctrl K</kbd></button><a href="research-terminal.html">Workspace ↗</a></div>
       </div>
     </header>
 
     <main>
-      <section class="aq-hero aq-onchain-hero">
-        <div class="shell aq-hero-grid">
-          <div class="aq-hero-copy reveal">
-            <p class="aq-kicker">AstravaQuant on-chain intelligence</p>
-            <h1 class="aq-page-title">Bitcoin's on-chain map.<br /><span>One research desk.</span></h1>
-            <p class="aq-lead">The daily charts that matter—holder cost basis, unrealized profit, miner stress, valuation bands, and market psychology—organized into a single decision surface.</p>
-          </div>
-          <aside class="aq-side-note reveal">
-            <strong>Independent research layer</strong>
-            <span>Third-party charts remain attributed to their publishers. AstravaQuant does not alter or relabel source data.</span>
-          </aside>
+      <div class="desk-wrap desk-title">
+        <div><p class="desk-label">Bitcoin research</p><h1>On-chain charts</h1></div>
+        <div class="desk-actions"><a href="#sentiment-title">Sentiment ↓</a><a href="#cq-watch-title">CryptoQuant ↓</a></div>
+      </div>
+
+      <section class="desk-wrap desk-box" id="library" aria-label="Checkonchain library">
+        <div class="desk-row"><h2>Checkonchain</h2><span data-count aria-live="polite"></span></div>
+        <div class="chart-finder">
+          <input type="search" placeholder="Search all charts" aria-label="Search charts" data-query>
+          <select aria-label="Category" data-group></select>
+          <select aria-label="Chart" data-chart-select></select>
         </div>
+        <div class="chart-actions"><button class="desk-btn" data-star>☆ Save</button><button class="desk-btn" data-theme>Light chart</button>
+          <button class="desk-btn" data-full>Expand</button><a target="_blank" rel="noopener noreferrer" data-origin>Open source ↗</a></div>
+        <p data-chart-notice hidden></p>
+        <div class="chart-viewport"><iframe title="Checkonchain chart" data-chart-view loading="lazy"></iframe></div>
+        <p>Interactive charts are hosted by Checkonchain. Switch to the light chart or open the source if a view is unavailable.</p>
       </section>
 
       <section class="aq-onchain-command" aria-labelledby="sentiment-title">
@@ -88,8 +89,8 @@
 
             <aside class="aq-desk-brief reveal">
               <p class="aq-section-label">Research coverage</p>
-              <h2>Eight interactive charts. Four structural lenses.</h2>
-              <p>Move from network-wide profit to short-term holder stress, miner economics, and valuation without leaving the page.</p>
+              <h2>Daily chart shortcuts</h2>
+              <p>Choose Daily in the chart library to return to these eight indicators.</p>
               <dl>
                 <div><dt>Profit &amp; loss</dt><dd>NUPL, supply in profit, SOPR</dd></div>
                 <div><dt>Holder behavior</dt><dd>STH MVRV, cost basis, P/L ratio</dd></div>
@@ -99,66 +100,6 @@
               <p class="aq-desk-note"><span></span>Interactive charts load directly from Checkonchain and retain original source attribution.</p>
             </aside>
           </div>
-        </div>
-      </section>
-
-      <section class="aq-page-section aq-onchain-library" aria-labelledby="chart-library-title">
-        <div class="shell shell-wide">
-          <div class="aq-section-head reveal">
-            <div><p class="aq-section-label">Daily on-chain library</p><h2 id="chart-library-title">Bitcoin market structure.</h2></div>
-            <p class="aq-section-note">Zoom, hover, and inspect the original interactive series. Open any chart at the source for a full-window view.</p>
-          </div>
-          <div class="aq-onchain-toolbar reveal" data-filter-group aria-label="Filter on-chain charts">
-            <button class="is-active" type="button" data-filter-value="all" aria-pressed="true">All charts</button>
-            <button type="button" data-filter-value="profit" aria-pressed="false">Profit &amp; loss</button>
-            <button type="button" data-filter-value="holders" aria-pressed="false">Holder behavior</button>
-            <button type="button" data-filter-value="valuation" aria-pressed="false">Valuation</button>
-            <button type="button" data-filter-value="mining" aria-pressed="false">Mining</button>
-          </div>
-
-          <div class="aq-onchain-grid">
-            <article class="aq-chart-card reveal" data-filter-target="profit holders">
-              <header><div><span>Network profitability</span><h3>Percent Supply in Profit</h3></div><a href="https://charts.checkonchain.com/btconchain/unrealised/pctsupplyinprofit_all/pctsupplyinprofit_all_light.html" target="_blank" rel="noopener noreferrer" aria-label="Open Percent Supply in Profit at Checkonchain">Open source</a></header>
-              <div class="aq-chart-frame"><div class="aq-chart-loading">Loading interactive chart</div><iframe data-onchain-chart loading="lazy" title="Checkonchain Percent Supply in Profit chart" src="https://charts.checkonchain.com/btconchain/unrealised/pctsupplyinprofit_all/pctsupplyinprofit_all_light.html"></iframe></div>
-              <footer>Price · Supply in profit · Realized profit and loss</footer>
-            </article>
-            <article class="aq-chart-card reveal" data-filter-target="holders valuation">
-              <header><div><span>Short-term holders</span><h3>STH MVRV Indicator</h3></div><a href="https://charts.checkonchain.com/btconchain/unrealised/sthmvrv_indicator/sthmvrv_indicator_light.html" target="_blank" rel="noopener noreferrer" aria-label="Open STH MVRV Indicator at Checkonchain">Open source</a></header>
-              <div class="aq-chart-frame"><div class="aq-chart-loading">Loading interactive chart</div><iframe data-onchain-chart loading="lazy" title="Checkonchain Short-Term Holder MVRV Indicator chart" src="https://charts.checkonchain.com/btconchain/unrealised/sthmvrv_indicator/sthmvrv_indicator_light.html"></iframe></div>
-              <footer>BTC price · STH realized price · STH MVRV</footer>
-            </article>
-            <article class="aq-chart-card reveal" data-filter-target="profit valuation">
-              <header><div><span>Unrealized profit</span><h3>Net Unrealized Profit/Loss</h3></div><a href="https://charts.checkonchain.com/btconchain/unrealised/nupl/nupl_light.html" target="_blank" rel="noopener noreferrer" aria-label="Open NUPL at Checkonchain">Open source</a></header>
-              <div class="aq-chart-frame"><div class="aq-chart-loading">Loading interactive chart</div><iframe data-onchain-chart loading="lazy" title="Checkonchain Net Unrealized Profit and Loss chart" src="https://charts.checkonchain.com/btconchain/unrealised/nupl/nupl_light.html"></iframe></div>
-              <footer>Network sentiment · Cycle zones · BTC price</footer>
-            </article>
-            <article class="aq-chart-card reveal" data-filter-target="mining valuation">
-              <header><div><span>Miner economics</span><h3>Puell Multiple</h3></div><a href="https://charts.checkonchain.com/btconchain/mining/puellmultiple/puellmultiple_light.html" target="_blank" rel="noopener noreferrer" aria-label="Open Puell Multiple at Checkonchain">Open source</a></header>
-              <div class="aq-chart-frame"><div class="aq-chart-loading">Loading interactive chart</div><iframe data-onchain-chart loading="lazy" title="Checkonchain Puell Multiple chart" src="https://charts.checkonchain.com/btconchain/mining/puellmultiple/puellmultiple_light.html"></iframe></div>
-              <footer>Miner revenue · Historical valuation bands</footer>
-            </article>
-            <article class="aq-chart-card reveal" data-filter-target="valuation">
-              <header><div><span>Macro valuation</span><h3>MVRV Pricing Bands</h3></div><a href="https://charts.checkonchain.com/btconchain/pricing/pricing_mvrv_bands/pricing_mvrv_bands_light.html" target="_blank" rel="noopener noreferrer" aria-label="Open MVRV Pricing Bands at Checkonchain">Open source</a></header>
-              <div class="aq-chart-frame"><div class="aq-chart-loading">Loading interactive chart</div><iframe data-onchain-chart loading="lazy" title="Checkonchain MVRV Pricing Bands chart" src="https://charts.checkonchain.com/btconchain/pricing/pricing_mvrv_bands/pricing_mvrv_bands_light.html"></iframe></div>
-              <footer>Realized price · MVRV-derived price bands</footer>
-            </article>
-            <article class="aq-chart-card reveal" data-filter-target="profit holders">
-              <header><div><span>Realized behavior</span><h3>SOPR Z-Score</h3></div><a href="https://charts.checkonchain.com/btconchain/realised/sopr_zscore/sopr_zscore_light.html" target="_blank" rel="noopener noreferrer" aria-label="Open SOPR Z-Score at Checkonchain">Open source</a></header>
-              <div class="aq-chart-frame"><div class="aq-chart-loading">Loading interactive chart</div><iframe data-onchain-chart loading="lazy" title="Checkonchain SOPR Z-Score chart" src="https://charts.checkonchain.com/btconchain/realised/sopr_zscore/sopr_zscore_light.html"></iframe></div>
-              <footer>Spent output profit · Standardized regime signal</footer>
-            </article>
-            <article class="aq-chart-card reveal" data-filter-target="profit holders">
-              <header><div><span>Short-term holder stress</span><h3>STH Supply Profit/Loss Ratio</h3></div><a href="https://charts.checkonchain.com/btconchain/unrealised/supply_profitloss_ratio_sth/supply_profitloss_ratio_sth_light.html" target="_blank" rel="noopener noreferrer" aria-label="Open STH Supply Profit Loss Ratio at Checkonchain">Open source</a></header>
-              <div class="aq-chart-frame"><div class="aq-chart-loading">Loading interactive chart</div><iframe data-onchain-chart loading="lazy" title="Checkonchain Short-Term Holder Supply Profit Loss Ratio chart" src="https://charts.checkonchain.com/btconchain/unrealised/supply_profitloss_ratio_sth/supply_profitloss_ratio_sth_light.html"></iframe></div>
-              <footer>STH supply in profit versus supply in loss</footer>
-            </article>
-            <article class="aq-chart-card reveal" data-filter-target="holders valuation">
-              <header><div><span>Cost-basis momentum</span><h3>STH Cost Basis Change</h3></div><a href="https://charts.checkonchain.com/btconchain/unrealised/sthcostbasis_delta/sthcostbasis_delta_light.html" target="_blank" rel="noopener noreferrer" aria-label="Open STH Cost Basis Change at Checkonchain">Open source</a></header>
-              <div class="aq-chart-frame"><div class="aq-chart-loading">Loading interactive chart</div><iframe data-onchain-chart loading="lazy" title="Checkonchain Short-Term Holder Cost Basis Change chart" src="https://charts.checkonchain.com/btconchain/unrealised/sthcostbasis_delta/sthcostbasis_delta_light.html"></iframe></div>
-              <footer>STH realized price · Cost-basis rate of change</footer>
-            </article>
-          </div>
-          <p class="aq-filter-empty" data-filter-empty hidden>No charts match this research lens.</p>
         </div>
       </section>
 

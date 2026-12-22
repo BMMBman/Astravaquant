@@ -47,7 +47,7 @@ const sheetDefinitions: SheetDefinition[] = [
   { name: "NDX 6D", sourceName: "6D NDX SNIPER V1", modelId: "ndx6d", scoreLabel: /^SNIPER Composite Score$/i, category: "core_model", description: "Nasdaq-100 six-day Sniper V1 model components." },
   { name: "Long-Term Trend", sourceName: "LT", modelId: "ltpi", scoreLabel: /^LTPI Avg Score$/i, category: "core_model", description: "Long-term Bitcoin and total-market trend components." },
   { name: "Total ES 1D Forward Test", sourceName: "SNIPER V1 Forward Testing", category: "forward_test", description: "Dated Total ES 1D score observations." },
-  { name: "MTPI Total Forward Test", sourceName: "MT Forward Testing", category: "forward_test", description: "Dated MTPI Total score observations." },
+  { name: "MTPI Total Forward Test", sourceName: "MT Forward Testing", category: "forward_test", description: "Dated medium-term trend score observations." },
   { name: "Liquidity Trend Forward Test", sourceName: "Liquidty Forward Testing", category: "forward_test", description: "Dated global-liquidity trend observations." },
   { name: "BTC 6D Forward Test", sourceName: "6D BTC Forward Testing", category: "forward_test", description: "Dated Bitcoin six-day score observations." },
   { name: "ETH 6D Forward Test", sourceName: "6D ETH  Forward Testing", category: "forward_test", description: "Dated Ethereum six-day score observations." },
@@ -224,7 +224,7 @@ export function parseScoreSeries(
 ): WorkbookScoreSeries {
   const label = ({
     sniper1d: "Total ES 1D",
-    mtpi: "MTPI Total",
+    mtpi: "Medium Term Trend",
     liquiditytpi: "Liquidity Trend TPI",
     btc6d: "BTC 6D Sniper V1",
     eth6d: "ETH 6D Sniper V1",
@@ -498,7 +498,7 @@ export function buildWorkbookDashboard(
   const tabs = sheetDefinitions.map((definition) => summarizeTab(definition, rowsBySheet.get(definition.name) ?? []));
   const signalDefinitions = [
     { id: "sniper1d", tab: "Total ES 1D", source: "1D SNIPER V1" },
-    { id: "mtpi", tab: "MTPI Total", source: "MTPI" },
+    { id: "mtpi", tab: "MTPI Total", source: "Medium Term Trend" },
     { id: "liquiditytpi", tab: "Liquidity Trend TPI", source: "Weekly Liquidty" },
     { id: "btc6d", tab: "BTC 6D", source: "6D BTC SNIPER V1" },
     { id: "eth6d", tab: "ETH 6D", source: "6D ETH SNIPER V1" },
@@ -543,7 +543,7 @@ export function buildWorkbookDashboard(
     scoreSeries,
     modelResults,
     ratioModels,
-    tabs,
+    tabs: tabs.map(tab => ({ ...tab, name: tab.name.replace("MTPI Total", "Medium Term Trend") })),
     warnings
   };
 }
@@ -767,7 +767,7 @@ function unavailableWorkbook(
     signals,
     scoreSeries: [
       { id: "sniper1d", label: "Total ES 1D", sourceTab: "SNIPER V1 Forward Testing", status: "unavailable", message, points: [] },
-      { id: "mtpi", label: "MTPI Total", sourceTab: "MT Forward Testing", status: "unavailable", message, points: [] },
+      { id: "mtpi", label: "Medium Term Trend", sourceTab: "MT Forward Testing", status: "unavailable", message, points: [] },
       { id: "liquiditytpi", label: "Liquidity Trend TPI", sourceTab: "Liquidty Forward Testing", status: "unavailable", message, points: [] },
       { id: "btc6d", label: "BTC 6D Sniper V1", sourceTab: "6D BTC Forward Testing", status: "unavailable", message, points: [] },
       { id: "eth6d", label: "ETH 6D Sniper V1", sourceTab: "6D ETH  Forward Testing", status: "unavailable", message, points: [] },
@@ -776,7 +776,7 @@ function unavailableWorkbook(
     ],
     modelResults: parseModelResults([]),
     ratioModels: [],
-    tabs: sheetDefinitions.map((definition) => summarizeTab(definition, [])),
+    tabs: sheetDefinitions.map(definition => summarizeTab({...definition, name:definition.name.replace("MTPI Total","Medium Term Trend")}, [])),
     warnings: [message, "10US Treasury Module is sourced from a separate weekly system workbook."]
   };
 }

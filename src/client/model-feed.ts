@@ -114,6 +114,8 @@ function updateSignal(signal: WorkbookModelSignal): void {
   const signalTone = tone(signal);
   document.querySelectorAll<HTMLElement>(`[data-model-id="${signal.id}"]`).forEach((root) => {
     root.dataset.tone = signalTone;
+    const mode = root.querySelector<HTMLElement>("[data-feed-mode]");
+    if (mode) mode.textContent = signal.source === "google_sheets" ? "Sheets" : "Fallback";
     root.querySelectorAll<HTMLElement>("[data-model-value]").forEach((node) => {
       node.textContent = signed(signal.value);
     });
@@ -198,14 +200,25 @@ function updateRatios(dashboard: WorkbookDashboard): void {
   if (!root) return;
   const models = [...new Map(dashboard.ratioModels.map((model) => [model.id, model])).values()]
     .sort((left, right) => right.score - left.score);
+  const matrix = document.querySelector<HTMLElement>("[data-pair-matrix]");
+  if (matrix) matrix.replaceChildren();
   if (!models.length) {
-    root.innerHTML = '<p class="aq-disclosure aq-ratio-unavailable">The live Major Rotational Vector feed is temporarily unavailable. No substitute scores are shown.</p>';
+    root.innerHTML = '<p class="aq-disclosure aq-ratio-unavailable">The live Optimal Asset Selection feed is temporarily unavailable. No substitute scores are shown.</p>';
     if (pickerRoot) pickerRoot.innerHTML = "<span>Assets unavailable</span>";
     if (leaderRoot) leaderRoot.innerHTML = "<span>Current leader</span><strong>Unavailable</strong>";
     return;
   }
 
   const assets = ratioAssets(models);
+  if (matrix) {
+    const rows = assets.map(asset=>{
+      const cells = assets.map(peer=>models.map(m=>perspective(m,asset)).find(p=>p?.peer===peer)?.score);
+      const wins = cells.filter(value=>value !== undefined && value > .25).length;
+      return {asset,cells,wins,count:cells.filter(value=>value!==undefined).length};
+    }).sort((a,b)=>b.wins-a.wins);
+    matrix.innerHTML = `<table><caption>Pairwise strength · ranked by wins above +0.25</caption><thead><tr><th>Asset</th>${assets.map(a=>"<th>"+escapeHtml(a)+"</th>").join("")}<th>Wins / pairs</th></tr></thead><tbody>${rows.map(row=>`<tr>
+      <th>${escapeHtml(row.asset)}</th>${row.cells.map(score=>score===undefined?"<td>—</td>":`<td class="${score>.25?"up":score<-.25?"down":""}">${signed(score)}</td>`).join("")}<th>${row.wins} / ${row.count}</th></tr>`).join("")}</tbody></table>`;
+  }
   if (!selectedSmpsAsset || !assets.includes(selectedSmpsAsset)) selectedSmpsAsset = assets.includes("BTC") ? "BTC" : assets[0]!;
 
   const render = () => {
@@ -230,13 +243,13 @@ function updateRatios(dashboard: WorkbookDashboard): void {
       const tone = rotationTone({ ...model, score: selectedPerspective.score });
       const state = strengthState(selectedPerspective.score);
       return `<article class="aq-grid-card aq-ratio-card" data-tone="${tone}">
-        <div class="aq-ratio-head"><span>${String(index + 1).padStart(2, "0")} / Major Rotational Vector</span><b>${state}</b></div>
+        <div class="aq-ratio-head"><span>${String(index + 1).padStart(2, "0")} / Optimal Asset Selection</span><b>${state}</b></div>
         <h3>${escapeHtml(selected)} <span>vs ${escapeHtml(selectedPerspective.peer)}</span></h3>
         <div class="aq-ratio-reading"><strong>${signed(selectedPerspective.score)}</strong><span>${escapeHtml(selected)} relative-strength score</span></div>
         <div class="aq-ratio-rail" aria-label="${escapeHtml(selected)} relative strength versus ${escapeHtml(selectedPerspective.peer)} ${signed(selectedPerspective.score)}"><i></i><b style="left:${position.toFixed(1)}%"></b></div>
         <footer class="aq-ratio-scale"><span>Lagging</span><span>Neutral</span><span>Leading</span></footer>
       </article>`;
-    }).join("") || `<p class="aq-disclosure aq-ratio-unavailable">No published Major Rotational Vector relationships include ${escapeHtml(selected)}.</p>`;
+    }).join("") || `<p class="aq-disclosure aq-ratio-unavailable">No published Optimal Asset Selection relationships include ${escapeHtml(selected)}.</p>`;
 
     const leader = filtered[0];
     if (leaderRoot) leaderRoot.innerHTML = leader
@@ -341,7 +354,7 @@ function setSignalSyncState(snapshot: WorkbookSignalSnapshot | null): void {
   }
   const cadence = Math.max(1, Math.round(snapshot.refreshSeconds / 60));
   root.dataset.state = snapshot.status === "unavailable" ? "unavailable" : "ready";
-  label.textContent = `${snapshot.signals.length} live models · Sheets sync every ${cadence} min`;
+  label.textContent = `${snapshot.signals.filter(s=>s.source==="google_sheets").length} connected models · Sheets sync every ${cadence} min`;
 }
 
 async function refreshSignalSnapshot(): Promise<void> {

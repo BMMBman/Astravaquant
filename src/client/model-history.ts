@@ -1,3 +1,5 @@
+import { publicModel, requestedModel } from "./model-links.js";
+import { drawSeries } from "./series-chart.js";
 import type {
   MarketPoint,
   WorkbookDashboard,
@@ -22,7 +24,7 @@ const modelSections: Record<string, string> = {
 };
 const modelPurposes: Record<string, string> = {
   sniper1d: "Daily Total ES model published from 1D SNIPER V1 with its own forward-test record.",
-  mtpi: "Medium-term total-market module published from MTPI with a separate dated forward test.",
+  mtpi: "Measures the broader crypto market trend over the medium term.",
   liquiditytpi: "Global liquidity trend model built from sovereign yields, the dollar, high-yield spreads, and central-bank balance sheets.",
   btc6d: "Bitcoin six-day Sniper V1 model with an independently dated forward-test record.",
   eth6d: "Ethereum six-day Sniper V1 model with an independently dated forward-test record.",
@@ -30,7 +32,6 @@ const modelPurposes: Record<string, string> = {
   ltpi: "Long-term trend module published from LT with its own forward-test record.",
   mrpi: "Measures tightening versus easing pressure in the 10-year Treasury backdrop."
 };
-const scaleThresholds = [-0.75, -0.25, 0.25, 0.75];
 const modelFilters: Array<{ id: ModelFilter; label: string }> = [
   { id: "all", label: "All models" },
   { id: "core", label: "Core trend" },
@@ -47,12 +48,13 @@ const modelCategories: Record<string, Exclude<ModelFilter, "all">> = {
   liquiditytpi: "macro",
   mrpi: "macro"
 };
-let selectedModelId = "sniper1d";
+let selectedModelId = requestedModel() ?? (modelIds.includes(location.hash.slice(1)) ? location.hash.slice(1) : "mtpi");
 let selectedModelFilter: ModelFilter = "all";
+const selectedPeriods = new Map<string,HistoryPeriod>();
 
 function modelDisplayName(signal: Pick<WorkbookModelSignal, "id" | "name">): string {
-  if (signal.id === "sniper1d") return "Total ES 1D";
-  if (signal.id === "mtpi") return "MTPI Total";
+  if (signal.id === "sniper1d") return "Total ES 1D Sniper";
+  if (signal.id === "mtpi") return "Medium Term Trend";
   if (signal.id === "liquiditytpi") return "Liquidity Trend TPI";
   if (signal.id === "btc6d") return "BTC 6D Sniper V1";
   if (signal.id === "eth6d") return "ETH 6D Sniper V1";
@@ -92,10 +94,6 @@ function tone(signal: WorkbookModelSignal): "good" | "warn" | "bad" | "neutral" 
   return "good";
 }
 
-function periodLabel(period: HistoryPeriod): string {
-  return period === "ALL" ? "Full history" : period;
-}
-
 function filterPoints(points: MarketPoint[], period: HistoryPeriod): MarketPoint[] {
   const latest = points.at(-1);
   if (!latest || period === "ALL") return points;
@@ -105,10 +103,6 @@ function filterPoints(points: MarketPoint[], period: HistoryPeriod): MarketPoint
   return points.filter((point) => new Date(point.timestamp) >= start);
 }
 
-function defaultPeriod(points: MarketPoint[]): HistoryPeriod {
-  return periods.find((period) => period !== "ALL" && filterPoints(points, period).length > 1) ?? "ALL";
-}
-
 function periodButtons(active: HistoryPeriod): string {
   return `<div class="history-range" aria-label="History range">
     <span>History</span>
@@ -116,85 +110,10 @@ function periodButtons(active: HistoryPeriod): string {
   </div>`;
 }
 
-function renderChart(
-  container: HTMLElement,
-  points: MarketPoint[],
-  chartId: string,
-  thresholds: number[]
-): void {
-  if (points.length < 2) {
-    container.innerHTML = "<span>Not enough verified observations in this window.</span>";
-    container.classList.add("is-unavailable");
-    return;
-  }
-  container.classList.remove("is-unavailable");
-  const width = 760;
-  const height = 236;
-  const padding = { top: 22, right: 18, bottom: 34, left: 18 };
-  const x = (index: number) => padding.left + (index / (points.length - 1)) * (width - padding.left - padding.right);
-  const y = (value: number) => padding.top + ((1 - value) / 2) * (height - padding.top - padding.bottom);
-  const line = points.map((point, index) => `${index ? "L" : "M"}${x(index).toFixed(1)} ${y(point.value).toFixed(1)}`).join(" ");
-  const area = `${line} L${x(points.length - 1).toFixed(1)} ${height - padding.bottom} L${x(0).toFixed(1)} ${height - padding.bottom} Z`;
-  const gradientId = `model-history-fill-${chartId}`;
-  const lastIndex = points.length - 1;
-  const gridLines = [0.25, 0.5, 0.75].map((ratio) => {
-    const gridY = padding.top + ratio * (height - padding.top - padding.bottom);
-    return `<path d="M${padding.left} ${gridY}H${width - padding.right}" class="market-chart-gridline"/>`;
-  }).join("");
-  const thresholdPaths = thresholds
-    .map((threshold) => `<path d="M${padding.left} ${y(threshold).toFixed(1)}H${width - padding.right}" class="market-chart-threshold"/>`)
-    .join("");
-  container.innerHTML = `
-    <div class="terminal-chart-readout" data-model-chart-readout><time>${escapeHtml(formatDate(points[lastIndex]!.timestamp))}</time><strong>${formatScore(points[lastIndex]!.value)}</strong></div>
-    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Dated historical model chart">
-      <defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc8f4" stop-opacity=".28"/><stop offset="1" stop-color="#8fc8f4" stop-opacity="0"/></linearGradient></defs>
-      ${gridLines}
-      ${thresholdPaths}
-      <path d="${area}" fill="url(#${gradientId})"/>
-      <path d="${line}" class="market-chart-line" pathLength="1"/>
-      <line x1="${x(lastIndex)}" x2="${x(lastIndex)}" y1="${padding.top}" y2="${height - padding.bottom}" class="chart-hover-guide" data-model-chart-guide/>
-      <circle cx="${x(lastIndex)}" cy="${y(points[lastIndex]!.value)}" r="5" class="market-chart-current" data-model-chart-dot/>
-      <text x="${padding.left}" y="${height - 10}" class="market-chart-date">${escapeHtml(formatDate(points[0]!.timestamp))}</text>
-      <text x="${width - padding.right}" y="${height - 10}" text-anchor="end" class="market-chart-date">${escapeHtml(formatDate(points[lastIndex]!.timestamp))}</text>
-    </svg>`;
-
-  const svg = container.querySelector<SVGElement>("svg")!;
-  const guide = svg.querySelector<SVGLineElement>("[data-model-chart-guide]");
-  const dot = svg.querySelector<SVGCircleElement>("[data-model-chart-dot]");
-  const readout = container.querySelector<HTMLElement>("[data-model-chart-readout]");
-  const inspect = (index: number) => {
-    const point = points[index]!;
-    const pointX = x(index);
-    guide?.setAttribute("x1", pointX.toFixed(1));
-    guide?.setAttribute("x2", pointX.toFixed(1));
-    dot?.setAttribute("cx", pointX.toFixed(1));
-    dot?.setAttribute("cy", y(point.value).toFixed(1));
-    const date = readout?.querySelector("time");
-    const value = readout?.querySelector("strong");
-    if (date) date.textContent = formatDate(point.timestamp);
-    if (value) value.textContent = formatScore(point.value);
-  };
-  svg.addEventListener("pointermove", (event) => {
-    const rect = svg.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-    inspect(Math.round(ratio * lastIndex));
-  });
-  svg.addEventListener("pointerleave", () => inspect(lastIndex));
-}
-
 function formatUpdatedLabel(value: string | null | undefined): string | null {
   if (!value) return null;
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? value : formatDate(parsed.toISOString());
-}
-
-function sourceLabel(signal: WorkbookModelSignal, series: WorkbookScoreSeries | undefined): string {
-  return series?.sourceTab ?? signal.sourceTab ?? "Published model reading";
-}
-
-function classificationNote(signal: WorkbookModelSignal): string {
-  if (signal.id === "mrpi") return "Five-band tightening versus easing scale.";
-  return signal.regime === signal.state ? "Published regime label." : `Regime translation: ${signal.regime}.`;
 }
 
 function gaugeTitle(signal: WorkbookModelSignal): string {
@@ -228,13 +147,14 @@ function panelMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries | 
         <h3>${escapeHtml(modelDisplayName(signal))}</h3>
         <p>${escapeHtml(modelPurposes[signal.id] ?? signal.scope)}</p>
       </div>
+      <a class="desk-btn" href="backtesting.html?model=${publicModel(signal.id)}">Run backtest ↗</a>
     </header>
     <div class="aq-model-body">
       <section class="aq-model-gauge-panel">
         <div class="aq-model-gauge-copy">
           <div class="aq-model-gauge-heading">
             <span>${escapeHtml(gaugeTitle(signal))}</span>
-            <em><i></i> Live signal</em>
+            <em data-feed-mode><i></i> ${signal.source === "google_sheets" ? "Sheets" : "Fallback"}</em>
           </div>
           <p>${escapeHtml(gaugeDescription(signal))}</p>
         </div>
@@ -257,39 +177,19 @@ function panelMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries | 
           </div>
         </div>
         <div class="aq-model-scale-note">
-          <span>Model scale</span>
-          <strong>${signal.id === "mrpi" ? "Tightening / neutral / easing" : "Defensive / neutral / long"}</strong>
+          <span>Updated</span><strong data-model-updated>${escapeHtml(updated)}</strong>
         </div>
       </section>
-      <div class="aq-model-meta">
-        <div class="aq-meta-box">
-          <span>Standardized score</span>
-          <strong data-model-value>${formatScore(signal.value)}</strong>
-          <p>Published on a -1.00 to +1.00 scale.</p>
-        </div>
-        <div class="aq-meta-box">
-          <span>Published classification</span>
-          <strong class="status-${classificationTone}" data-model-state>${escapeHtml(signal.state)}</strong>
-          <p>${escapeHtml(classificationNote(signal))}</p>
-        </div>
-        <div class="aq-meta-box">
-          <span>Latest publication</span>
-          <strong data-model-updated>${escapeHtml(updated)}</strong>
-          <p data-model-source>${escapeHtml(sourceLabel(signal, series))}</p>
+      <div class="aq-model-chart-wrap">
+        <strong>Forward test · ${series?.points.length ?? 0} observations</strong>
+        ${series && series.points.length > 1 ? periodButtons(period) : ""}
+        <div class="desk-plot" data-model-history-chart="${escapeHtml(signal.id)}"><span>${escapeHtml(series?.message ?? "Historical series unavailable.")}</span></div>
+        <div class="aq-chart-foot">
+          <span data-model-history-range>${escapeHtml(series?.sourceTab ?? signal.sourceTab ?? "Historical range pending")}</span>
+
         </div>
       </div>
     </div>
-    <details class="aq-model-history-details" ${series && series.points.length > 1 ? "open" : ""}>
-      <summary><span>Forward-test history</span><strong>${series?.points.length ? `${series.points.length} observation${series.points.length === 1 ? "" : "s"} · ${series.points.length === 1 ? "testing started" : escapeHtml(series.sourceTab)}` : "Unavailable"}</strong></summary>
-      <div class="aq-model-chart-wrap">
-        ${series && series.points.length > 1 ? periodButtons(period) : ""}
-        <div class="terminal-chart aq-chart-panel" data-model-history-chart="${escapeHtml(signal.id)}"><span>${escapeHtml(series?.message ?? "Historical series unavailable.")}</span></div>
-        <div class="aq-chart-foot">
-          <span data-model-history-range>${escapeHtml(series?.sourceTab ?? signal.sourceTab ?? "Historical range pending")}</span>
-          <span>${escapeHtml(periodLabel(period))}</span>
-        </div>
-      </div>
-    </details>
   </article>`;
 }
 
@@ -322,17 +222,12 @@ export function renderModelHistory(dashboard: WorkbookDashboard): void {
   const panels = modelIds.map((id) => ({ signal: signalById.get(id), series: seriesById.get(id as WorkbookScoreSeries["id"]) })).filter(
     (panel): panel is { signal: WorkbookModelSignal; series: WorkbookScoreSeries | undefined } => Boolean(panel.signal)
   );
-  const selectedPeriods = new Map(panels.map(({ signal, series }) => {
-    const points = (series?.points ?? []).map((point) => ({ timestamp: `${point.date}T00:00:00.000Z`, value: point.score }));
-    return [signal.id, defaultPeriod(points)];
-  }));
+  for (const {signal,series} of panels) {
+    if (!selectedPeriods.has(signal.id)) selectedPeriods.set(signal.id,(series?.points.length ?? 0) > 100 ? "90D" : "ALL");
+  }
   if (!panels.some(({ signal }) => signal.id === selectedModelId)) selectedModelId = panels[0]?.signal.id ?? "sniper1d";
 
   root.innerHTML = `<div class="aq-model-explorer">
-    <div class="aq-model-explorer-head">
-      <div><span>Model directory</span><strong>Choose a signal to inspect</strong></div>
-      <p>One focused workspace. Switch models without scrolling through every chart.</p>
-    </div>
     <div class="aq-model-filter" role="group" aria-label="Filter model directory">
       ${modelFilters.map(({ id, label }) => `<button type="button" data-model-filter="${id}" class="${id === selectedModelFilter ? "is-active" : ""}" aria-pressed="${id === selectedModelFilter}">${label}</button>`).join("")}
     </div>
@@ -357,11 +252,11 @@ export function renderModelHistory(dashboard: WorkbookDashboard): void {
         const period = selectedPeriods.get(signal.id)!;
         const points = filterPoints(allPoints, period);
         const chart = panel.querySelector<HTMLElement>(`[data-model-history-chart="${signal.id}"]`)!;
-        renderChart(chart, points, `${signal.id}-${period}`, scaleThresholds);
+        drawSeries(chart, points.map(p=>({date:p.timestamp.slice(0,10),value:p.value})), {format:formatScore,extent:[-1,1],bands:[0,0],title:modelDisplayName(signal)});
         const range = panel.querySelector<HTMLElement>("[data-model-history-range]");
         if (range) range.textContent = points.length > 1
           ? `${formatDate(points[0]!.timestamp)} - ${formatDate(points.at(-1)!.timestamp)}`
-          : series.message ?? sourceLabel(signal, series);
+          : series.message ?? series.sourceTab;
       };
       panel.querySelectorAll<HTMLButtonElement>("[data-model-history-period]").forEach((button) => {
         button.addEventListener("click", () => {
@@ -381,17 +276,23 @@ export function renderModelHistory(dashboard: WorkbookDashboard): void {
     if (!visible.some(({ signal }) => signal.id === selectedModelId)) selectedModelId = visible[0]?.signal.id ?? panels[0]?.signal.id ?? selectedModelId;
     selector.innerHTML = visible.map(({ signal, series }) => selectorMarkup(signal, series)).join("");
     const tabs = [...selector.querySelectorAll<HTMLButtonElement>("[data-model-selector-id]")];
+    const chosen = tabs.find(tab=>tab.getAttribute("aria-selected") === "true");
+    if (chosen && selector.scrollWidth > selector.clientWidth) {
+      selector.scrollLeft = chosen.offsetLeft - (selector.clientWidth - chosen.clientWidth)/2;
+    }
     tabs.forEach((button, index) => {
       const select = () => {
         selectedModelId = button.dataset.modelSelectorId!;
+        history.replaceState(null,"","?model="+publicModel(selectedModelId));
         renderSelector();
         renderActive();
+        selector.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus({preventScroll:true});
       };
       button.addEventListener("click", select);
       button.addEventListener("keydown", (event) => {
-        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
         event.preventDefault();
-        const targetIndex = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+        const targetIndex = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (index + (["ArrowRight","ArrowDown"].includes(event.key) ? 1 : -1) + tabs.length) % tabs.length;
         tabs[targetIndex]?.focus();
         tabs[targetIndex]?.click();
       });
@@ -407,6 +308,7 @@ export function renderModelHistory(dashboard: WorkbookDashboard): void {
         candidate.setAttribute("aria-pressed", String(isActive));
       });
       renderSelector();
+      history.replaceState(null,"","?model="+publicModel(selectedModelId));
       renderActive();
     });
   });
@@ -418,7 +320,7 @@ export function renderModelHistory(dashboard: WorkbookDashboard): void {
   if (state) {
     state.dataset.state = panels.some(({ series }) => series?.points.length) ? "ready" : "unavailable";
     const label = state.querySelector("span");
-    if (label) label.textContent = panels.some(({ series }) => series?.points.length) ? `${panels.length} live models · focused view` : "History unavailable";
+    if (label) label.textContent = panels.some(({ series }) => series?.points.length) ? `${panels.filter(p=>p.signal.source === "google_sheets").length} connected models` : "History unavailable";
   }
 }
 

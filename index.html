@@ -4,116 +4,73 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="AstravaQuant publishes independent quantitative research across trend, valuation, liquidity, and market regimes." />
-    <title>AstravaQuant | Market Atlas</title>
+    <title>AstravaQuant | Market Overview</title>
     <link rel="icon" href="assets/astravaquant-favicon-temporary.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="public-redesign.css" />
     <link rel="stylesheet" href="brand.css" />
     <link rel="stylesheet" href="home-premium.css" />
+    <link rel="stylesheet" href="desk.css" />
   </head>
   <body class="aq-site aq-home aq-overview-home">
-    <header class="site-header" aria-label="Primary navigation">
-      <div class="shell header-inner">
-        <a class="brand" href="#overview" aria-label="AstravaQuant overview">
-          <svg class="brand-mark" viewBox="0 0 164 150" aria-hidden="true">
-            <path d="M82 10 151 138 82 101 13 138Z" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="14" />
-          </svg>
-          <span class="brand-copy"><strong>AstravaQuant</strong><span>Quantitative intelligence</span></span>
-        </a>
+    <header class="site-header desk-header">
+      <div class="header-inner">
+        <a class="desk-brand" href="index.html"><img src="assets/astravaquant-mark-temporary.svg" alt="" width="30" height="30" />AstravaQuant</a>
         <nav class="site-nav" aria-label="Main navigation">
-          <a class="is-active" href="#overview">Overview</a>
-          <a href="models.html#trend">Trend</a>
+          <a href="index.html" class="is-active" aria-current="page">Overview</a>
+          <a href="models.html">Models</a>
+          <a href="backtesting.html">Backtest</a>
           <a href="valuation.html">Valuation</a>
           <a href="liquidity.html">Liquidity</a>
+          <a href="onchain.html">On-chain</a>
           <a href="research.html">Research</a>
-          <a href="about.html">About</a>
         </nav>
-        <a class="aq-header-access" href="research-terminal.html"><span>Research workspace</span><i>↗</i></a>
+        <div class="desk-utils"><button data-command title="Find a page or model (Ctrl K)" aria-label="Search research"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg><kbd>Ctrl K</kbd></button><a href="research-terminal.html">Workspace ↗</a></div>
       </div>
     </header>
 
     <main id="overview">
-      <section class="aq-overview-hero" aria-labelledby="atlas-home-title">
-        <div class="aq-hero-orbits" aria-hidden="true"><i></i><i></i><i></i></div>
-        <svg class="aq-world-network" viewBox="0 0 1600 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <defs>
-            <linearGradient id="aq-network-blue" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4f9dff" stop-opacity="0"/><stop offset=".48" stop-color="#72b9ff" stop-opacity=".72"/><stop offset="1" stop-color="#4f9dff" stop-opacity="0"/></linearGradient>
-            <linearGradient id="aq-network-pink" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3adc9" stop-opacity="0"/><stop offset=".55" stop-color="#f3adc9" stop-opacity=".74"/><stop offset="1" stop-color="#8ebfff" stop-opacity="0"/></linearGradient>
-            <filter id="aq-node-glow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-          </defs>
-          <g class="aq-network-grid">
-            <path d="M0 190H1600M0 380H1600M0 570H1600"/>
-            <path d="M200 0V760M400 0V760M600 0V760M800 0V760M1000 0V760M1200 0V760M1400 0V760"/>
-          </g>
-          <g class="aq-network-routes">
-            <path d="M92 350 C 320 158, 560 126, 799 324 S 1280 486, 1512 270"/>
-            <path d="M138 494 C 416 318, 633 612, 844 402 S 1250 147, 1484 370"/>
-            <path class="is-pink" d="M252 220 C 486 438, 720 178, 1017 264 S 1320 612, 1536 446"/>
-          </g>
-          <g class="aq-network-nodes" filter="url(#aq-node-glow)">
-            <circle cx="252" cy="220" r="4"/><circle cx="516" cy="290" r="3"/><circle cx="799" cy="324" r="4"/><circle cx="1017" cy="264" r="4"/><circle cx="1284" cy="374" r="3"/><circle cx="1484" cy="370" r="4"/>
-          </g>
-        </svg>
-        <div class="aq-world-labels" aria-hidden="true">
-          <span class="aq-world-label aq-world-label-a"><i></i>MTPI / REGIME</span>
-          <span class="aq-world-label aq-world-label-b"><i></i>BTC / VALUATION</span>
-          <span class="aq-world-label aq-world-label-c"><i></i>FED / LIQUIDITY</span>
-          <span class="aq-world-label aq-world-label-d"><i></i>RSPS / RELATIVE STRENGTH</span>
+      <div class="desk-tape" data-tape aria-label="Market prices">Connecting to market feeds…</div>
+      <div class="desk-wrap">
+        <div class="desk-title">
+          <div><p class="desk-label"><i></i> AstravaQuant research</p><h1>Market overview</h1></div>
+          <div class="desk-actions"><a href="models.html">Explore models</a><a class="desk-primary" href="backtesting.html">Run backtest <span>↗</span></a></div>
         </div>
-        <div class="shell aq-hero-center reveal">
-          <p class="aq-overview-kicker"><span></span>Digital assets&nbsp; / &nbsp;Systematic models&nbsp; / &nbsp;Independent research<span></span></p>
-          <h1 id="atlas-home-title">Quantitative intelligence.<br /><span>Systematic precision.</span></h1>
-          <p class="aq-overview-copy">Independent quantitative research across digital assets, market regimes, valuation, and macro liquidity—published in one inspectable platform.</p>
-          <div class="aq-overview-actions" aria-label="AstravaQuant research actions">
-            <a class="button primary" href="#signal-history">Explore Research <i aria-hidden="true">→</i></a>
-            <a class="button" href="models.html#trend"><span class="aq-button-bars" aria-hidden="true"><i></i><i></i><i></i></span>View Models</a>
-          </div>
-          <div class="aq-hero-dashboard" data-home-hero-snapshot aria-live="polite">
-            <div class="aq-snapshot-loading"><span></span><p>Synchronizing the published research stack.</p></div>
-          </div>
-          <div class="aq-hero-capabilities" aria-label="AstravaQuant research standards">
-            <article><span class="aq-capability-icon" aria-hidden="true">◎</span><div><strong>Published market data</strong><small>Current readings with named sources.</small></div></article>
-            <article><span class="aq-capability-icon" aria-hidden="true">⌁</span><div><strong>Systematic model stack</strong><small>Trend, valuation, liquidity, and rates.</small></div></article>
-            <article><span class="aq-capability-icon" aria-hidden="true">▤</span><div><strong>Dated research evidence</strong><small>History, methodology, and limitations.</small></div></article>
-          </div>
-          <div class="aq-hero-publication-line"><span><i></i>Live publication system</span><time data-overview-updated>Loading published data</time></div>
-        </div>
-      </section>
-
-      <section class="aq-overview-section aq-overview-history-section" id="signal-history" aria-labelledby="trend-history-title">
-        <div class="shell">
-          <div class="aq-overview-section-head aq-history-heading">
-            <div><span class="aq-section-index">01 / Published signal history</span><h2 id="trend-history-title">The signal, over time.</h2><p>Inspect every dated observation behind the current trend state.</p></div>
-            <div class="aq-history-selector" role="group" aria-label="Trend history series">
-              <button class="is-active" type="button" data-home-history-series="sniper1d">Total ES 1D</button>
-              <button type="button" data-home-history-series="mtpi">MTPI Total</button>
-              <button type="button" data-home-history-series="liquiditytpi">Liquidity TPI</button>
-              <button type="button" data-home-history-series="btc6d">BTC 6D</button>
-              <button type="button" data-home-history-series="eth6d">ETH 6D</button>
-              <button type="button" data-home-history-series="ndx6d">NDX 6D</button>
-              <button type="button" data-home-history-series="ltpi">Long-Term</button>
+        <div class="desk-grid">
+          <section class="aq-replay desk-box" aria-label="Compound Capital historical chart replays">
+            <div class="desk-row">
+              <div class="system-tabs" role="tablist" aria-label="Research systems">
+                <button id="system-0" role="tab" aria-controls="system-view">Trend system</button>
+                <button id="system-1" role="tab" aria-controls="system-view">Valuation</button>
+                <button id="system-2" role="tab" aria-controls="system-view">Optimal asset selection</button>
+              </div>
+              <button class="expand-desk" data-expand-chart aria-label="Toggle expanded chart"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7V2H7M11 2H16V7M16 11V16H11M7 16H2V11"/></svg></button>
             </div>
-          </div>
-          <article class="aq-history-panel" data-home-history aria-live="polite"><p class="aq-history-empty">Loading dated trend observations.</p></article>
-          <div class="aq-forward-summary" data-home-forward-summary aria-live="polite">
-            <article><span>Total ES 1D</span><strong>Synchronizing</strong></article>
-            <article><span>MTPI Total</span><strong>Synchronizing</strong></article>
-            <article><span>Liquidity TPI</span><strong>Synchronizing</strong></article>
-            <article><span>BTC 6D</span><strong>Synchronizing</strong></article>
-            <article><span>ETH 6D</span><strong>Synchronizing</strong></article>
-            <article><span>NDX 6D</span><strong>Synchronizing</strong></article>
-            <article><span>Long-Term</span><strong>Synchronizing</strong></article>
-          </div>
-          <aside class="aq-methodology-bridge" aria-labelledby="methodology-bridge-title">
-            <div>
-              <span>Research standard</span>
-              <h2 id="methodology-bridge-title">Every reading should be inspectable.</h2>
-              <p>Review definitions, inputs, limitations, forward-test boundaries, and publication standards behind the models.</p>
+            <div class="replay-credit">Compound Capital <span>Historical replay</span></div>
+            <div role="tabpanel" id="system-view"></div>
+            <div class="desk-player">
+              <button type="button" id="play-chart" aria-label="Replay"></button><span id="play-state">Replay</span>
+              <input id="scrub-chart" aria-label="Chart replay position" type="range" min="0" max="1000" value="1000" />
+              <small>Reference chart</small>
             </div>
-            <div class="aq-methodology-actions"><a class="button primary" href="research-terminal.html">Enter Research Workspace</a><a class="button" href="methodology.html">Review Methodology</a></div>
+          </section>
+          <aside class="desk-box desk-signals">
+            <div class="desk-row"><h2>Signal monitor</h2><a href="models.html">All models ↗</a></div>
+            <div data-home-hero-snapshot aria-live="polite"><p>Loading published readings…</p></div>
+            <a href="models.html#rotation">Compare asset strength <span>→</span></a>
           </aside>
         </div>
-      </section>
-
+        <section id="signal-history" class="desk-box">
+          <div class="desk-row"><h2>Forward-test history</h2><a href="backtesting.html" data-history-test>Test this signal ↗</a></div>
+          <div class="desk-series" data-home-forward-summary></div>
+          <article data-home-history aria-live="polite"><p>Loading dated observations…</p></article>
+        </section>
+        <div class="desk-links">
+          <a href="onchain.html"><span>Bitcoin</span>On-chain charts ↗</a>
+          <a href="liquidity.html"><span>Macro</span>Net Fed liquidity ↗</a>
+          <a href="research.html"><span>Research</span>Model results ↗</a>
+          <a href="methodology.html"><span>Documentation</span>Methodology ↗</a>
+        </div>
+      </div>
     </main>
 
     <footer class="aq-footer">
@@ -131,6 +88,7 @@
       <div class="shell aq-footer-disclosure">Independent research and informational analysis. No investment advisory services or performance guarantees.</div>
     </footer>
 
+    <script type="module" src="/src/client/replay.js"></script>
     <script type="module" src="/app.js"></script>
     <script type="module" src="/src/client/index.ts"></script>
   </body>

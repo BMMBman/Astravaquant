@@ -11,100 +11,71 @@
     <link rel="icon" href="assets/astravaquant-favicon-temporary.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="public-redesign.css" />
     <link rel="stylesheet" href="brand.css" />
+    <link rel="stylesheet" href="desk.css" />
   </head>
   <body class="aq-site aq-backtesting-page" data-backtesting-page>
-    <header class="site-header" aria-label="Primary navigation">
-      <div class="shell header-inner">
-        <a class="brand" href="index.html" aria-label="AstravaQuant home">
-          <svg class="brand-mark" viewBox="0 0 164 150" aria-hidden="true">
-            <path
-              d="M82 10 151 138 82 101 13 138Z"
-              fill="none"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="14"
-            />
-          </svg>
-          <span class="brand-copy">
-            <strong>AstravaQuant</strong>
-            <span>Quantitative intelligence</span>
-          </span>
-        </a>
+    <header class="site-header desk-header">
+      <div class="header-inner">
+        <a class="desk-brand" href="index.html"><img src="assets/astravaquant-mark-temporary.svg" alt="" width="30" height="30" />AstravaQuant</a>
         <nav class="site-nav" aria-label="Main navigation">
+          <a href="index.html">Overview</a>
           <a href="models.html">Models</a>
-          <a class="is-active" href="backtesting.html">Backtesting</a>
-          <a href="about.html">About</a>
+          <a href="backtesting.html" class="is-active" aria-current="page">Backtest</a>
+          <a href="valuation.html">Valuation</a>
+          <a href="liquidity.html">Liquidity</a>
+          <a href="onchain.html">On-chain</a>
+          <a href="research.html">Research</a>
         </nav>
-        <div class="header-meta">Historical model behavior.</div>
+        <div class="desk-utils"><button data-command title="Find a page or model (Ctrl K)" aria-label="Search research"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg><kbd>Ctrl K</kbd></button><a href="research-terminal.html">Workspace ↗</a></div>
       </div>
     </header>
 
     <main>
-      <section class="aq-hero">
-        <div class="shell shell-wide aq-hero-grid">
-          <div class="aq-hero-copy reveal">
-            <p class="aq-kicker">Backtesting</p>
-            <h1 class="aq-page-title">Backtesting.</h1>
-            <p class="aq-lead">
-              AstravaQuant evaluates historical model behavior using dated score observations
-              that are actually published. Hypothetical results remain clearly labeled as
-              hypothetical.
-            </p>
-          </div>
-
-          <div class="feed-state reveal" data-backtest-status data-state="loading">
-            <i aria-hidden="true"></i>
-            <span>Connecting research feeds</span>
-          </div>
+      <div class="desk-wrap">
+        <div class="desk-title">
+          <div><p class="desk-label">Historical simulation</p><h1>Backtest lab</h1></div>
+          <div class="feed-state" data-backtest-status data-state="loading"><i></i><span>Connecting research feeds</span></div>
         </div>
-      </section>
-
+        <div class="lab-grid">
+          <aside class="desk-box lab-controls">
+            <div class="desk-row"><h2>Parameters</h2><button data-reset>Reset</button></div>
+            <label>Signal model<select data-series-select><option>Loading</option></select></label>
+            <label>Test asset<select data-underlying>
+              <option value="bitcoin">Bitcoin · BTC</option><option value="ethereum">Ethereum · ETH</option>
+              <option value="nasdaq">Nasdaq-100 · NDX</option><option value="sp500">S&amp;P 500 · SPX</option>
+            </select></label>
+            <label><span data-positive-threshold-label>Enter above</span><output data-positive-value>+0.25</output>
+              <input data-positive-threshold type="range" min="0" max="1" step="0.05" value="0.25" /></label>
+            <label><span data-negative-threshold-label>Exit below</span><output data-negative-value>-0.25</output>
+              <input data-negative-threshold type="range" min="-1" max="0" step="0.05" value="-0.25" /></label>
+            <label>Cost per trade <output data-fees>10 bps</output>
+              <input data-cost type="range" min="0" max="100" step="1" value="10" /></label>
+            <p>Start with $10,000 in cash. Trade at the next available price after a signal date. Hold the position between thresholds.</p>
+          </aside>
+          <article class="desk-box lab-stage">
+            <header class="desk-row"><h2>Hypothetical performance</h2>
+              <div class="history-range" data-backtest-periods aria-label="Signal window">
+                <button data-backtest-period="30D">30D</button>
+                <button class="is-active" data-backtest-period="90D">90D</button>
+                <button data-backtest-period="YTD">YTD</button>
+                <button data-backtest-period="ALL">All</button>
+              </div>
+            </header>
+            <div class="lab-numbers" data-performance></div>
+            <div class="lab-toolbar"><div><button data-view="equity" aria-pressed="true">Equity</button><button data-view="drawdown" aria-pressed="false">Drawdown</button></div>
+              <span><i></i>Model &nbsp; <i></i>Buy &amp; hold</span></div>
+            <div data-equity>Loading market history…</div>
+            <div class="lab-caption"><span data-test-range></span><button data-download disabled>Export CSV ↓</button></div>
+          </article>
+        </div>
+        <section class="desk-box lab-log"><div class="desk-row"><h2>Trade log</h2><span data-trade-count></span></div><div data-trades></div></section>
+      </div>
       <section class="aq-page-section">
         <div class="shell shell-wide">
-          <article class="aq-backtest-panel reveal">
-            <div class="aq-backtest-toolbar">
-              <div>
-                <p class="aq-section-label">Signal Diagnostics</p>
-                <h2>Historical regime path</h2>
-                <p class="aq-value-copy" data-series-source>Waiting for verified observations.</p>
-              </div>
-
-              <div class="aq-backtest-controls">
-                <label>
-                  Series
-                  <select data-series-select aria-label="Model series">
-                    <option>Loading</option>
-                  </select>
-                </label>
-                <label>
-                  <span data-negative-threshold-label>Risk-off below</span>
-                  <output data-negative-value>-0.25</output>
-                  <input data-negative-threshold type="range" min="-0.75" max="0" step="0.05" value="-0.25" />
-                </label>
-                <label>
-                  <span data-positive-threshold-label>Risk-on above</span>
-                  <output data-positive-value>+0.25</output>
-                  <input data-positive-threshold type="range" min="0" max="0.75" step="0.05" value="0.25" />
-                </label>
-              </div>
-            </div>
-
-            <div class="history-range" data-backtest-periods aria-label="Backtest history range">
-              <span>History</span>
-              <button type="button" data-backtest-period="30D">30D</button>
-              <button class="is-active" type="button" data-backtest-period="90D">90D</button>
-              <button type="button" data-backtest-period="YTD">YTD</button>
-              <button type="button" data-backtest-period="ALL">All</button>
-            </div>
-
-            <div class="backtest-chart-stage">
-              <svg data-backtest-chart viewBox="0 0 1000 320" role="img" aria-label="Historical model-score chart"></svg>
-              <div class="chart-inspector" data-backtest-inspector hidden><time>--</time><strong>--</strong></div>
-              <p class="aq-chart-interaction-note">Hover or drag across the chart to inspect each dated observation.</p>
-              <p class="backtest-empty-copy" data-backtest-empty>Connecting to verified research feeds.</p>
-              <div class="chart-date-axis" data-backtest-axis aria-hidden="true"></div>
-            </div>
-
+          <article class="aq-backtest-panel">
+            <div class="desk-row"><h2>Signal history</h2><span data-series-source></span></div>
+            <div data-score-chart></div>
+            <p class="backtest-empty-copy" data-backtest-empty>Connecting to verified research feeds.</p>
             <div class="backtest-kpis" aria-label="Backtest summary">
               <div><span>Observations</span><strong data-kpi-observations>--</strong></div>
               <div><span>Latest score</span><strong data-kpi-current>--</strong></div>
@@ -133,10 +104,7 @@
               </div>
             </div>
 
-            <p class="aq-disclosure">
-              Historical score analysis is not realized performance. It is a diagnostic view
-              of dated model states.
-            </p>
+            <p class="aq-disclosure">The chart above classifies dated scores. Performance uses only the dates covered by both feeds.</p>
           </article>
         </div>
       </section>
@@ -152,63 +120,12 @@
               </div>
             </div>
 
-          <div class="aq-grid three aq-expandable-body">
-            <article class="aq-grid-card reveal">
-              <h3>Data</h3>
-              <ul class="aq-bullet-list">
-                <li>Public backtests use dated score rows already present in the connected workbooks.</li>
-                <li>Blank rows, future placeholders, and formula errors are excluded rather than coerced to zero.</li>
-                <li>Source tabs are disclosed alongside each series.</li>
-              </ul>
-            </article>
-
-            <article class="aq-grid-card reveal">
-              <h3>Signal</h3>
-              <ul class="aq-bullet-list">
-                <li>Series include Total ES 1D, BTC 1W, the 10US Treasury Module, and the Bitcoin valuation composite.</li>
-                <li>Thresholds are adjustable for inspection, but the dated scores themselves are not altered.</li>
-              </ul>
-            </article>
-
-            <article class="aq-grid-card reveal">
-              <h3>Execution Assumptions</h3>
-              <ul class="aq-bullet-list">
-                <li>The public app does not convert score changes into assumed trades, fills, or P&amp;L.</li>
-                <li>Closing-data timing, slippage, fees, and transaction costs remain undisclosed unless a benchmark test is added.</li>
-                <li>No backtest on this page should be read as realized performance.</li>
-              </ul>
-            </article>
-
-            <article class="aq-grid-card reveal">
-              <h3>Test Design</h3>
-              <ul class="aq-bullet-list">
-                <li>Observed history is limited to the dated rows published in the forward-testing sheets.</li>
-                <li>In-sample, out-of-sample, and walk-forward procedures are not fully disclosed in the current repo.</li>
-              </ul>
-              <div class="aq-definition-item">
-                <strong>Revision Control</strong>
-                Material parameter, threshold, and methodology changes are logged before a
-                revised public backtest is published.
-              </div>
-            </article>
-
-            <article class="aq-grid-card reveal">
-              <h3>Robustness</h3>
-              <ul class="aq-bullet-list">
-                <li>The current public page supports threshold and window inspection.</li>
-                <li>Alternative lookbacks, sensitivity analysis, and subperiod studies are not yet published.</li>
-              </ul>
-            </article>
-
-            <article class="aq-grid-card reveal">
-              <h3>Limitations</h3>
-              <ul class="aq-bullet-list">
-                <li>Hypothetical analysis is hypothetical.</li>
-                <li>Look-ahead bias, overfitting, data-mining, and regime dependence must be discussed explicitly.</li>
-                <li>Past performance does not guarantee future results.</li>
-              </ul>
-            </article>
-          </div>
+            <div class="aq-expandable-body lab-method">
+              <p>The simulation starts in cash at the first available price after the first signal in the window. It uses the latest strictly earlier score on each UTC price date, through the last signal date. The asset is a user-selected test instrument and can differ from the model’s underlying market.</p>
+              <p>Above the entry threshold the portfolio holds the asset. Below the exit threshold it holds cash. Equality or neutral scores keep the previous position. The model pays the specified cost on every switch and buy-and-hold pays once at entry. Open positions are marked at the final price. One basis point is 0.01%.</p>
+              <p>Index returns exclude dividends. Cash earns zero. Taxes, financing, execution delays beyond one observation, and extra slippage are excluded. Source publication times and revisions are unverified. Price timestamps can include partial sessions. Short samples and parameter selection can distort results.</p>
+              <p>Results are hypothetical. Past results do not guarantee future performance.</p>
+            </div>
           </details>
         </div>
       </section>
@@ -228,7 +145,7 @@
       <section class="aq-page-section">
         <div class="shell shell-wide">
           <details class="aq-expandable-section reveal">
-            <summary><span>Workbook coverage</span><strong>View 15 research tabs</strong></summary>
+            <summary><span>Workbook coverage</span><strong>View research tabs</strong></summary>
             <div class="aq-section-head aq-expandable-head">
               <div>
                 <p class="aq-section-label">Workbook Coverage</p>
@@ -244,7 +161,7 @@
 
     <footer class="aq-footer">
       <div class="shell footer-inner">
-        <p>Backtests should expose limitations rather than hide them.</p>
+        <p>Hypothetical research results.</p>
         <div class="footer-links">
           <a href="index.html">Home</a>
           <a href="models.html">Models</a>

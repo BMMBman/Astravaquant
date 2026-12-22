@@ -53,16 +53,16 @@
             </div>
 
             <section class="rt-view is-active" data-rt-view="overview">
-              <div class="rt-view-head"><div><p>System state</p><h2>Overview</h2></div><span>Signal → strategy → performance → evidence</span></div>
+              <div class="rt-view-head"><div><p>System state</p><h2>Overview</h2></div><span>Trend · Valuation · Forward tests</span></div>
               <div class="rt-kpi-grid" data-rt-kpis></div>
               <article class="rt-panel rt-table-panel">
-                <header><div><p>Strategy monitor</p><h3>Performance and current state</h3></div><span>Unavailable metrics remain explicit</span></header>
+                <header><div><p>Strategy monitor</p><h3>Strategy signals</h3></div><span>Published observations</span></header>
                 <div class="rt-table-scroll" data-rt-strategy-table></div>
               </article>
               <div class="rt-two-column rt-primary-grid">
                 <article class="rt-panel rt-equity-panel">
-                  <header><div><p>Comparison workspace</p><h3>Equity curves vs buy and hold</h3></div><div class="rt-segmented"><button class="is-active" disabled>Actual</button><button disabled>$10K</button><button disabled>Return</button><button disabled>Drawdown</button><button class="is-active" disabled>Linear</button><button disabled>Log</button></div></header>
-                  <div class="rt-chart-unavailable"><div class="rt-chart-grid"></div><strong>Portfolio and benchmark series not mapped</strong><span>Dated values, cash flows, currency, benchmark, and starting capital are required before performance is calculated.</span></div>
+                  <header><div><p>Forward testing</p><h3>Medium Term Trend</h3></div><a class="rt-card-link" href="backtesting.html">Backtest ↗</a></header>
+                  <div data-rt-plot></div>
                 </article>
                 <article class="rt-panel"><header><div><p>Latest readings</p><h3>Models and regimes</h3></div></header><div class="rt-signal-stack" data-rt-latest-signals></div></article>
               </div>
@@ -73,7 +73,7 @@
             </section>
 
             <section class="rt-view" data-rt-view="strategies">
-              <div class="rt-view-head"><div><p>Research programs</p><h2>Strategies</h2></div><span>Display names retain original source labels</span></div>
+              <div class="rt-view-head"><div><p>Research programs</p><h2>Strategies</h2></div><span>Medium Term Trend and Sniper V1</span></div>
               <div class="rt-strategy-grid" data-rt-strategies></div>
             </section>
 

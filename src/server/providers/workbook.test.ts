@@ -140,6 +140,11 @@ describe("Google workbook normalization", () => {
     );
 
     expect(dashboard.status).toBe("partial");
+    expect(dashboard.signals.find(signal => signal.id === "mtpi")).toMatchObject({
+      name: "Medium Term Trend", source: "google_sheets", value: -1
+    });
+    expect(dashboard.scoreSeries.find(series => series.id === "mtpi")?.label).toBe("Medium Term Trend");
+    expect(dashboard.tabs.some(tab => tab.name.includes("MTPI"))).toBe(false);
     expect(dashboard.signals.find((signal) => signal.id === "sniper1d")).toMatchObject({
       name: "Total ES 1D",
       value: -1,

@@ -86,6 +86,22 @@ function successfulFetcher() {
 }
 
 describe("PublicMarketProvider", () => {
+  it("keeps all daily closes for the lab and isolates unavailable instruments", async () => {
+    let calls = 0;
+    const provider = new PublicMarketProvider(null, 300000, async input => {
+      calls++;
+      if (String(input).includes("ETH-USD")) throw new Error("unavailable");
+      const timestamp = Array.from({length:731},(_,i)=>1700000000+i*86400);
+      return response({chart:{result:[{timestamp, indicators:{quote:[{close:timestamp.map((_,i)=>i+10)}]}}]}});
+    });
+    const [result, again] = await Promise.all([provider.getBacktestMarkets(),provider.getBacktestMarkets()]);
+    expect(result).toBe(again);
+    expect(calls).toBe(4);
+    expect(result.status).toBe("partial");
+    expect(result.metrics.map(m=>m.id)).toEqual(["bitcoin","nasdaq","sp500"]);
+    expect(result.metrics[0]?.points).toHaveLength(731);
+    expect(result.metrics[0]?.unit).toBe("usd");
+  });
   it("normalizes sourced crypto and FRED data and caches the dashboard", async () => {
     const source = successfulFetcher();
     const provider = new PublicMarketProvider(null, 300_000, source.fetcher);

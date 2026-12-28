@@ -1,5 +1,7 @@
 import type { MarketPoint, WorkbookScorePoint } from "./contracts.js";
 
+export const STARTING_CAPITAL = 10_000;
+
 export interface SimulationRow {
   date: string;
   signalDate: string;
@@ -17,7 +19,7 @@ export interface SimulationRow {
 // through each price interval. Both paths use the same one-way entry costs.
 export function simulate(
   observations: WorkbookScorePoint[], prices: MarketPoint[],
-  exit: number, entry: number, costBps: number, capital = 10000
+  exit: number, entry: number, costBps: number, capital = STARTING_CAPITAL
 ): SimulationRow[] {
   if (!(exit < entry && costBps >= 0 && costBps < 10000 && capital > 0)) throw new RangeError("Invalid assumptions");
   const signals = observations.filter(p => Number.isFinite(p.score)).sort((a,b) => a.date.localeCompare(b.date));
@@ -47,4 +49,37 @@ export function simulate(
       drawdown:equity/peak-1, benchmarkDrawdown:benchmark/benchmarkPeak-1});
   }
   return rows;
+}
+
+export function comparison(rows: SimulationRow[], capital = STARTING_CAPITAL) {
+  const last = rows.at(-1);
+  if (!last || rows.length < 2) return null;
+  const trades = rows.filter(row => row.action !== "Hold");
+  let exposed = 0;
+  const monthly = new Map<string, SimulationRow>();
+  for (const [index, row] of rows.entries()) {
+    monthly.set(row.date.slice(0, 7), row);
+    if (index && rows[index - 1]!.invested) {
+      exposed += Date.parse(row.date) - Date.parse(rows[index - 1]!.date);
+    }
+  }
+  const elapsed = Date.parse(last.date) - Date.parse(rows[0]!.date);
+  let equity = capital, benchmark = capital;
+  const periods = Array.from(monthly, ([month, row]) => {
+    const strategyReturn = row.equity / equity - 1;
+    const marketReturn = row.benchmark / benchmark - 1;
+    equity = row.equity;
+    benchmark = row.benchmark;
+    return { month, strategyReturn, marketReturn, difference: strategyReturn - marketReturn };
+  });
+  return {
+    last, trades, periods,
+    strategyReturn: last.equity / capital - 1,
+    marketReturn: last.benchmark / capital - 1,
+    gap: last.equity - last.benchmark,
+    drawdown: Math.min(...rows.map(row => row.drawdown)),
+    benchmarkDrawdown: Math.min(...rows.map(row => row.benchmarkDrawdown)),
+    exposure: elapsed ? exposed / elapsed : 0,
+    signalCount: new Set(rows.map(row => row.signalDate)).size
+  };
 }

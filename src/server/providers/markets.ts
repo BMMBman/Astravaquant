@@ -596,7 +596,30 @@ export class PublicMarketProvider {
     return this.loadFredSeries(definition);
   }
 
-  private async loadYahooIndex(definition: FredDefinition, symbol: string): Promise<MarketMetric> {
+  // Daily prices for simulations must never pass through display downsampling.
+  private historyCache?: { expires: number; pending: Promise<MarketDashboard> };
+
+  async getBacktestMarkets(): Promise<MarketDashboard> {
+    if (this.historyCache && this.historyCache.expires > Date.now()) return this.historyCache.pending;
+    const pending = this.loadBacktestMarkets();
+    this.historyCache = { expires: Date.now() + this.cacheMs, pending };
+    return pending;
+  }
+
+  private async loadBacktestMarkets(): Promise<MarketDashboard> {
+    const instruments = [
+      { id: "bitcoin", symbol: "BTC-USD", label: "Bitcoin", unit: "usd" },
+      { id: "ethereum", symbol: "ETH-USD", label: "Ethereum", unit: "usd" },
+      { id: "nasdaq", symbol: "^NDX", label: "Nasdaq-100", unit: "index" },
+      { id: "sp500", symbol: "^GSPC", label: "S&P 500", unit: "index" }
+    ] as const;
+    const markets = await Promise.allSettled(instruments.map(item => this.loadYahooIndex(item, item.symbol)));
+    const metrics = markets.flatMap(item => item.status === "fulfilled" && item.value.points.length >= 2 ? [item.value] : []);
+    return { metrics, updatedAt: new Date().toISOString(),
+      status: metrics.length === instruments.length ? "ready" : metrics.length ? "partial" : "unavailable" };
+  }
+
+  private async loadYahooIndex(definition: Pick<FredDefinition, "id" | "label" | "unit">, symbol: string): Promise<MarketMetric> {
     const response = await fetchWithTimeout(
       this.fetcher,
       `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=2y`,
@@ -621,7 +644,7 @@ export class PublicMarketProvider {
       status: "ready",
       message: null,
       value: currentValue,
-      unit: "index",
+      unit: definition.unit,
       change: previousValue === undefined ? null : change(previousValue, currentValue, "percent"),
       changeType: "percent",
       asOf,
@@ -630,7 +653,7 @@ export class PublicMarketProvider {
       sourceUrl: `https://finance.yahoo.com/quote/${encodeURIComponent(symbol)}/`,
       historyStatus: points.length > 1 ? "ready" : "unavailable",
       historyMessage: points.length > 1 ? null : "Index history is temporarily unavailable.",
-      points: downsample(points)
+      points
     };
   }
 

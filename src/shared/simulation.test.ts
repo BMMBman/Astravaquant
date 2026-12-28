@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { simulate } from "./simulation.js";
+import { comparison, simulate } from "./simulation.js";
 
 const date = (day:number) => "2026-01-0" + day;
 const signals = [1,0,-1,1,1].map((score,i) => ({date:date(i+1),score}));
@@ -20,5 +20,39 @@ describe("hypothetical simulation", () => {
     expect(rows.at(-1)!.benchmark).toBeCloseTo(18000*.99);
     expect(simulate(signals,[],0,1,10)).toEqual([]);
     expect(() => simulate(signals,prices,0,0,10)).toThrow();
+  });
+});
+
+describe("strategy and benchmark comparison", () => {
+  it("reports both end balances, relative dollars, exposure and separate peak losses", () => {
+    const test = comparison(simulate(signals, prices, -.25, .25, 0))!;
+    expect(test.last.equity).toBe(9000);
+    expect(test.last.benchmark).toBe(18000);
+    expect(test.gap).toBe(-9000);
+    expect(test.exposure).toBeCloseTo(2/3);
+    expect(test.drawdown).toBeCloseTo(-.25);
+    expect(test.benchmarkDrawdown).toBeCloseTo(-.25);
+    expect(test.signalCount).toBe(4);
+    expect(comparison([])).toBeNull();
+  });
+
+  it("compounds partial months to exactly the net total, including the first buy", () => {
+    const rows = simulate(signals, prices, -.25, .25, 10);
+    rows[2]!.date = "2026-02-01";
+    rows[3]!.date = "2026-02-02";
+    const test = comparison(rows)!;
+    expect(test.periods).toHaveLength(2);
+    for (const key of ["strategyReturn","marketReturn"] as const) {
+      expect(test.periods.reduce((v,m)=>v*(1+m[key]),1)-1).toBeCloseTo(test[key],10);
+    }
+  });
+
+  it("does not invent exposure when all scores are defensive", () => {
+    const rows = simulate(signals.map(s=>({...s,score:-1})), prices, -.25, .25, 10);
+    const test = comparison(rows)!;
+    expect(test.trades).toHaveLength(0);
+    expect(test.exposure).toBe(0);
+    expect(test.strategyReturn).toBe(0);
+    expect(test.last.benchmark).toBeCloseTo(17982);
   });
 });

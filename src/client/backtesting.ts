@@ -1,5 +1,6 @@
 import { publicModel, requestedModel } from "./model-links.js";
-import { simulate, type SimulationRow } from "../shared/simulation.js";
+import { comparison, STARTING_CAPITAL, simulate, type SimulationRow } from "../shared/simulation.js";
+import { createEquityChart, percent, type CurveView } from "./equity-chart.js";
 import { drawSeries } from "./series-chart.js";
 import type {
   BitcoinValuationDashboard,
@@ -42,7 +43,7 @@ const categoryLabels: Record<WorkbookTabCategory, string> = {
   selection: "Selection"
 };
 
-type BacktestPeriod = "30D" | "90D" | "YTD" | "ALL";
+type BacktestPeriod = "30D" | "90D" | "1Y" | "YTD" | "ALL";
 
 function formatScore(value: number | null, suffix = ""): string {
   if (value === null) return "--";
@@ -81,7 +82,7 @@ function coreSeries(series: WorkbookScoreSeries): BacktestSeries {
     ...series,
     label: isMrpi ? "10US Treasury Module" : series.id === "sniper1d" ? "Total ES 1D Sniper" : series.label,
     extent: [-1, 1],
-    defaultThresholds: isMrpi ? [-0.25, 0.25] : [-0.25, 0.25],
+    defaultThresholds: [-0.25, 0.25],
     thresholdStep: 0.05,
     regimeLabels: isMrpi
       ? { risk_off: "Tightening", neutral: "Neutral", risk_on: "Easing" }
@@ -112,49 +113,106 @@ function windowSeries(series: BacktestSeries, period: BacktestPeriod): BacktestS
   const end = new Date(`${latest.date}T00:00:00Z`);
   const start = new Date(end);
   if (period === "YTD") start.setUTCMonth(0, 1);
+  else if (period === "1Y") start.setUTCFullYear(start.getUTCFullYear()-1);
   else start.setUTCDate(start.getUTCDate() - Number.parseInt(period, 10));
   const startDate = start.toISOString().slice(0, 10);
   return { ...series, points: series.points.filter((point) => point.date >= startDate) };
 }
 
-const currency = (value:number) => "$"+value.toLocaleString("en-US",{maximumFractionDigits:0});
-const percent = (value:number) => (value*100).toFixed(2)+"%";
+const signedPercent = (value: number) => (value > 0 ? "+" : "") + percent(value);
+const money = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
+const signedMoney = (value: number) => (value >= .005 ? "+" : "") + money.format(Math.abs(value) < .005 ? 0 : value);
+const tone = (v: number) => v > 0 ? "up" : v < 0 ? "down" : "";
 
-function renderSimulation(rows:SimulationRow[], drawdown:boolean):void {
-  const target = document.querySelector<HTMLElement>("[data-equity]")!;
-  const metrics = document.querySelector<HTMLElement>("[data-performance]")!;
+interface Run {
+  series: BacktestSeries;
+  asset: string;
+  source: string;
+  entry: number;
+  exit: number;
+  cost: number;
+  rows: SimulationRow[];
+}
+
+function renderSimulation(run: Run): void {
+  const { series, asset, source, entry, exit, cost, rows } = run;
+  const forward = /forward test/i.test(series.sourceTab);
+  setText(".lab-record h2", forward ? "Forward-test record" : "Signal record");
+  setText("[data-pane=signals]", forward ? "Forward test" : "Signal history");
+  const summary = comparison(rows);
+  const wait = document.querySelector<HTMLElement>("[data-loading]")!;
   const log = document.querySelector<HTMLElement>("[data-trades]")!;
+  const months = document.querySelector<HTMLElement>("[data-months]")!;
   const download = document.querySelector<HTMLButtonElement>("[data-download]")!;
-  download.disabled = rows.length < 2;
-  if (download.disabled) {
-    target.classList.remove("desk-plot");
-    target.textContent = "Insufficient overlapping prices and signals. Try a longer window or another asset.";
-    metrics.replaceChildren();
-    log.textContent = "No trades available.";
+  document.querySelector<HTMLElement>("[data-results]")!.hidden = !summary;
+  wait.hidden = !!summary;
+  download.disabled = !summary;
+  download.onclick = null;
+  if (!summary) {
+    wait.textContent = !source ? "Price history is unavailable. Choose a different asset or retry later."
+      : "Fewer than two daily prices overlap this signal window. Try All or select another model.";
+    log.textContent = months.textContent = "No portfolio comparison available.";
     setText("[data-trade-count]", "");
+    setText("[data-evidence-note]", "Dated workbook scores are independent of price availability.");
     return;
   }
-  const last = rows.at(-1)!;
-  const trades = rows.filter(r=>r.action !== "Hold");
-  const values = [
-    ["Ending value",currency(last.equity)], ["Model return",percent(last.equity/10000-1)],
-    ["Buy & hold",percent(last.benchmark/10000-1)], ["Max drawdown",percent(Math.min(...rows.map(r=>r.drawdown)))]
+  const { last, trades, periods, gap, strategyReturn, marketReturn, drawdown, benchmarkDrawdown, exposure, signalCount } = summary;
+  const startDate = formatDate(rows[0]!.date);
+  const endDate = formatDate(last.date);
+  const delta = (Math.abs(gap)<.005 ? 0 : gap/STARTING_CAPITAL*100).toFixed(2);
+  const gapLabel = Math.abs(gap)<.005 ? "No difference" : gap>0 ? "Strategy ahead" : "Strategy behind";
+  document.querySelector<HTMLElement>("[data-performance]")!.innerHTML = `
+    <div><span>Strategy</span><strong>${money.format(last.equity)}</strong><small>${signedPercent(strategyReturn)} return</small></div>
+    <div><span>Buy &amp; hold</span><strong>${money.format(last.benchmark)}</strong><small>${signedPercent(marketReturn)} return</small></div>
+    <div><span>${gapLabel}</span><strong class="${tone(gap)}">${signedMoney(gap)}</strong><small>${Number(delta)>0?"+":""}${delta} percentage points</small></div>`;
+  const profit = (v:number) => Math.abs(v-STARTING_CAPITAL)<.005 ? "broke even"
+    : (v>STARTING_CAPITAL?"gained ":"lost ")+money.format(Math.abs(v-STARTING_CAPITAL));
+  const identical = rows.every(row => Math.abs(row.equity - row.benchmark) < .005);
+  setText("[data-verdict]", identical
+    ? "Both portfolios "+profit(last.equity)+" on "+asset+" after costs. The curves overlap."
+    : "On "+asset+", the strategy "+profit(last.equity)+" and buy & hold "+profit(last.benchmark)+", after costs.");
+  setText("[data-test-range]", startDate+" – "+endDate+" · "+rows.length+" prices");
+  setText("[data-source]", source+" · "+cost+" bps per order");
+
+  const riskRows = [
+    ["Net profit", signedMoney(last.equity-STARTING_CAPITAL), signedMoney(last.benchmark-STARTING_CAPITAL)],
+    ["Max drawdown", percent(drawdown), percent(benchmarkDrawdown)],
+    ["Time invested", percent(exposure), "100%"],
+    ["Orders", String(trades.length), "1"]
   ];
-  metrics.innerHTML = values.map(([name,value])=>`<div>${name}<strong>${value}</strong></div>`).join("");
-  drawSeries(target,rows.map(r=>({date:r.date,value:drawdown?r.drawdown:r.equity,
-    benchmark:drawdown?r.benchmarkDrawdown:r.benchmark})),{format:drawdown?percent:currency,title:drawdown?"Drawdown":"Equity", extent:drawdown ? [Math.min(-.01,...rows.flatMap(r=>[r.drawdown,r.benchmarkDrawdown]))*1.05,0] : undefined});
-  setText("[data-trade-count]", trades.length+" trades");
-  log.innerHTML = trades.length ? `<table><thead><tr><th>Signal date</th><th>Score</th><th>Trade date</th><th>Order</th><th>Price / index</th><th>Portfolio</th></tr></thead>
-    <tbody>${trades.reverse().map(r=>`<tr><td>${escapeHtml(r.signalDate)}</td><td>${formatScore(r.score)}</td><td>${escapeHtml(r.date)}</td>
-    <td class="${r.action === "Buy"?"up":"down"}">${r.action}</td><td>${r.price.toFixed(2)}</td><td>${currency(r.equity)}</td></tr>`).join("")}</tbody></table>`
-    : "No trades triggered. The model stayed in cash.";
+  document.querySelector<HTMLElement>("[data-risk]")!.innerHTML = `
+    <table><thead><tr><th></th><th>Strategy</th><th>Hold</th></tr></thead><tbody>
+    ${riskRows.map(([label,a,b])=>`<tr><th scope="row">${label}</th><td>${a}</td><td>${b}</td></tr>`).join("")}
+    </tbody></table>
+    <p>Max drawdown is the largest loss from a previous high.</p>`;
+
+  const first = series.points[0]!;
+  const latest = series.points.at(-1)!;
+  const action = trades.at(-1);
+  const proof = document.querySelector<HTMLElement>("[data-proof]")!;
+  proof.innerHTML = `<div class="lab-count"><strong>${series.points.length}</strong> dated scores</div>
+    <small>${formatDate(first.date)} – ${formatDate(latest.date)}</small>
+    <p>${signalCount} signal dates informed the backtest. Trades and returns are simulated.</p>
+    <div class="lab-last">${action ? `Last ${action.action.toLowerCase()}<b>${formatDate(action.date)}</b>` : "No orders · stayed in cash"}</div>`;
+  setText("[data-evidence-note]", "The workbook supplies the dated scores below. Each simulated order uses the latest score from an earlier date. "
+    +signalCount+" of "+series.points.length+" scores were used. Only dates with price coverage count. Multiple scores can fall between prices, and the last score needs a later price.");
+  setText("[data-trade-count]",String(trades.length));
+  log.innerHTML = trades.length ? `<table><thead><tr><th>Signal date</th><th>Score</th><th>Trade date</th><th>Order</th><th>Price / index</th><th>Strategy</th><th>Buy &amp; hold</th></tr></thead>
+    <tbody>${[...trades].reverse().map(r=>`<tr><td>${formatDate(r.signalDate)}</td><td>${formatScore(r.score,series.scoreSuffix)}</td><td>${formatDate(r.date)}</td>
+    <td class="${r.action === "Buy"?"up":"down"}">${r.action}</td><td>${r.price.toFixed(2)}</td><td>${money.format(r.equity)}</td><td>${money.format(r.benchmark)}</td></tr>`).join("")}</tbody></table>`
+    : "No trades triggered. The strategy stayed in cash.";
+  months.innerHTML = `<table><thead><tr><th>Month</th><th>Strategy</th><th>Buy &amp; hold</th><th>Difference</th></tr></thead><tbody>
+    ${[...periods].reverse().map(m=>`<tr><td>${m.month}</td><td class="${tone(m.strategyReturn)}">${signedPercent(m.strategyReturn)}</td>
+      <td class="${tone(m.marketReturn)}">${signedPercent(m.marketReturn)}</td><td>${(m.difference*100).toFixed(2)} pp</td></tr>`).join("")}</tbody></table>`;
   download.onclick = () => {
-    const csv = [Object.keys(last).join(","), ...rows.map(r=>Object.values(r).join(","))].join("\r\n");
+    const assumptions = [publicModel(series.id), asset, source, STARTING_CAPITAL, entry, exit, cost];
+    const csv = [
+      ["model","asset","prices","capital","entryAbove","exitBelow","costBps",...Object.keys(last),"difference"],
+      ...rows.map(r=>[...assumptions,...Object.values(r),r.equity-r.benchmark])
+    ].map(line=>line.map(value=>'"'+String(value).replaceAll('"','""')+'"').join(",")).join("\r\n");
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([csv], {type:"text/csv"}));
-    const model = document.querySelector<HTMLSelectElement>("[data-series-select]")!.value;
-    const asset = document.querySelector<HTMLSelectElement>("[data-underlying]")!.value;
-    link.download = `astravaquant-hypothetical-${publicModel(model)}-${asset}-${last.date}.csv`;
+    link.download = `astravaquant-hypothetical-${publicModel(series.id)}-${asset}-${last.date}.csv`;
     link.click();
     setTimeout(()=> URL.revokeObjectURL(link.href),1000);
   };
@@ -244,6 +302,19 @@ function renderSeries(
   }
 }
 
+async function loadPrices(): Promise<MarketDashboard | null> {
+  const load = (path: string) => apiRequest<MarketDashboard>(path, {signal:AbortSignal.timeout(14000)}).catch(()=>null);
+  const daily = await load("/api/backtest-prices");
+  if (daily?.status === "ready") return daily;
+  const fallback = await load("/api/markets");
+  if (!daily) return fallback;
+  // Never splice prices from two different sources into the same simulation.
+  for (const metric of fallback?.metrics ?? []) {
+    if (!daily.metrics.some(m=>m.id===metric.id)) daily.metrics.push(metric);
+  }
+  return daily;
+}
+
 export async function bootBacktesting(): Promise<void> {
   const state = document.querySelector<HTMLElement>("[data-backtest-status]");
   const seriesSelect = document.querySelector<HTMLSelectElement>("[data-series-select]");
@@ -253,9 +324,36 @@ export async function bootBacktesting(): Promise<void> {
 
   const asset = document.querySelector<HTMLSelectElement>("[data-underlying]")!;
   const cost = document.querySelector<HTMLInputElement>("[data-cost]")!;
-  const priceTask = apiRequest<MarketDashboard>("/api/markets", {signal:AbortSignal.timeout(20000)}).catch(()=>null);
+  const priceTask = loadPrices();
   let markets: MarketDashboard | null | undefined;
-  let drawdown = false;
+  let view: CurveView = "equity";
+  let rows: SimulationRow[] = [];
+  const plot = createEquityChart(document.querySelector<HTMLElement>("[data-equity]")!);
+  const settings = document.querySelector<HTMLButtonElement>("[data-settings]")!;
+  settings.onclick = () => {
+    const control = document.getElementById("assumptions")!;
+    control.hidden = !control.hidden;
+    settings.setAttribute("aria-expanded",String(!control.hidden));
+  };
+  const expand = document.querySelector<HTMLButtonElement>("[data-expand]")!;
+  const stage = document.querySelector<HTMLElement>(".lab-stage")!;
+  if (!document.fullscreenEnabled) expand.hidden = true;
+  expand.onclick = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void stage.requestFullscreen();
+  };
+  document.addEventListener("fullscreenchange",()=>{
+    const title = document.fullscreenElement ? "Exit fullscreen" : "Expand chart";
+    expand.title = title;
+    expand.setAttribute("aria-label",title);
+  });
+  const choosePane = (name:string) => {
+    document.querySelectorAll<HTMLElement>("[data-panel]").forEach(panel=>panel.hidden=panel.dataset.panel!==name);
+    document.querySelectorAll<HTMLElement>("[data-pane]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.pane===name)));
+    if (name==="signals") window.dispatchEvent(new Event("resize"));
+  };
+  document.querySelectorAll<HTMLButtonElement>("[data-pane]").forEach(button=>button.onclick=()=>choosePane(button.dataset.pane!));
+  document.querySelector<HTMLElement>("[data-review]")!.onclick = () => choosePane("signals");
   const [workbookResult, valuationResult] = await Promise.allSettled([
     apiRequest<WorkbookDashboard>("/api/workbook", { signal: AbortSignal.timeout(15_000) }),
     apiRequest<BitcoinValuationDashboard>("/api/valuation", { signal: AbortSignal.timeout(15_000) })
@@ -270,10 +368,12 @@ export async function bootBacktesting(): Promise<void> {
   }
 
   if (!series.length) {
+    document.getElementById("validation")!.hidden = true;
     if (state) {
       state.dataset.state = "unavailable";
       state.querySelector("span")!.textContent = "Research APIs unavailable";
     }
+    setText("[data-loading]", "No scores available. Please retry when the workbook reconnects.");
     setText("[data-backtest-empty]", "The research APIs could not be reached. No historical output has been substituted.");
     return;
   }
@@ -301,7 +401,7 @@ export async function bootBacktesting(): Promise<void> {
   };
   matchAsset();
 
-  let period: BacktestPeriod = "90D";
+  let period: BacktestPeriod = "ALL";
   const compactMobile = window.matchMedia("(max-width: 640px)").matches;
   const observationBatch = compactMobile ? 6 : 12;
   const transitionLimit = compactMobile ? 4 : 8;
@@ -320,8 +420,8 @@ export async function bootBacktesting(): Promise<void> {
     positiveInput.max = String(maximum);
     positiveInput.step = String(active.thresholdStep);
     positiveInput.value = String(positive);
-    setText("[data-negative-threshold-label]", `${active.regimeLabels.risk_off} below`);
-    setText("[data-positive-threshold-label]", `${active.regimeLabels.risk_on} above`);
+    setText("[data-negative-threshold-label]", "Exit below");
+    setText("[data-positive-threshold-label]", "Enter above");
   };
   const rerender = (resetObservations = false) => {
     if (resetObservations) observationLimit = observationBatch;
@@ -339,12 +439,13 @@ export async function bootBacktesting(): Promise<void> {
     if (negative < positive) {
       setText("[data-fees]",cost.value+" bps");
       const metric = markets?.metrics.find(m=>m.id===asset.value);
-      const rows = simulate(visibleSeries.points,metric?.points ?? [],negative,positive,Number(cost.value));
       if (markets !== undefined) {
-        renderSimulation(rows,drawdown);
-        setText("[data-test-range]",rows.length
-          ? metric!.label+" · "+metric!.source+" · "+rows[0]!.date+" — "+rows.at(-1)!.date+" · "+rows.length+" prices"
-          : "No overlapping market history");
+        const today = new Date().toISOString().slice(0,10);
+        const prices = metric?.points.filter(p=>p.timestamp.slice(0,10)<today) ?? [];
+        rows = simulate(visibleSeries.points,prices,negative,positive,Number(cost.value));
+        renderSimulation({series:visibleSeries, asset:metric?.label ?? asset.value, source:metric?.source ?? "",
+          entry:positive, exit:negative, cost:Number(cost.value), rows});
+        plot(rows, view);
       }
       renderSeries(visibleSeries, fullSeries.points.length, negative, positive, observationLimit, transitionLimit);
       document.querySelector<HTMLButtonElement>("[data-show-more-observations]")?.addEventListener("click", () => {
@@ -354,16 +455,16 @@ export async function bootBacktesting(): Promise<void> {
     }
   };
   document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(button=>button.onclick = () => {
-    drawdown = button.dataset.view === "drawdown";
+    view = button.dataset.view as CurveView;
     document.querySelectorAll("[data-view]").forEach(node=>node.setAttribute("aria-pressed",String(node===button)));
-    rerender();
+    plot(rows,view);
   });
   document.querySelector<HTMLButtonElement>("[data-reset]")!.onclick = () => {
     thresholds.set(selectedSeries().id,selectedSeries().defaultThresholds);
     cost.value = "10";
     matchAsset();
     syncControls();
-    document.querySelector<HTMLButtonElement>('[data-backtest-period="90D"]')!.click();
+    document.querySelector<HTMLButtonElement>('[data-backtest-period="ALL"]')!.click();
     document.querySelector<HTMLButtonElement>('[data-view="equity"]')!.click();
   };
   asset.onchange = cost.oninput = () => rerender();
@@ -379,7 +480,7 @@ export async function bootBacktesting(): Promise<void> {
     button.addEventListener("click", () => {
       period = button.dataset.backtestPeriod as BacktestPeriod;
       document.querySelectorAll<HTMLButtonElement>("[data-backtest-period]").forEach((candidate) => {
-        candidate.classList.toggle("is-active", candidate === button);
+        candidate.setAttribute("aria-pressed", String(candidate === button));
       });
       rerender(true);
     });

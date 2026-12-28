@@ -5,13 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="AstravaQuant backtesting standards and dated signal diagnostics across models and valuation."
+      content="Compare $10,000 invested using a signal with buying and holding the same asset. Inspect the dated scores, simulated trades, and monthly returns."
     />
-    <title>AstravaQuant Backtesting | Historical Model Behavior</title>
+    <title>Backtest Lab | AstravaQuant</title>
     <link rel="icon" href="assets/astravaquant-favicon-temporary.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="public-redesign.css" />
     <link rel="stylesheet" href="brand.css" />
     <link rel="stylesheet" href="desk.css" />
+    <link rel="stylesheet" href="backtest.css" />
   </head>
   <body class="aq-site aq-backtesting-page" data-backtesting-page>
     <header class="site-header desk-header">
@@ -30,52 +31,100 @@
       </div>
     </header>
 
-    <main>
+    <main class="lab">
       <div class="desk-wrap">
         <div class="desk-title">
-          <div><p class="desk-label">Historical simulation</p><h1>Backtest lab</h1></div>
-          <div class="feed-state" data-backtest-status data-state="loading"><i></i><span>Connecting research feeds</span></div>
+          <div>
+            <p class="desk-label">Backtest lab &nbsp; / &nbsp; Hypothetical returns</p>
+            <h1>Growth of $10,000</h1>
+          </div>
+          <div class="lab-tools">
+            <span class="feed-state" data-backtest-status data-state="loading"><i></i><span>Connecting feeds</span></span>
+            <button class="lab-btn" data-download aria-label="Export CSV" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>Export CSV</button>
+          </div>
         </div>
-        <div class="lab-grid">
-          <aside class="desk-box lab-controls">
-            <div class="desk-row"><h2>Parameters</h2><button data-reset>Reset</button></div>
-            <label>Signal model<select data-series-select><option>Loading</option></select></label>
-            <label>Test asset<select data-underlying>
+        <section class="desk-box lab-config" aria-label="Backtest settings">
+          <div class="lab-filters">
+            <label>Strategy signal<select data-series-select aria-label="Signal model"><option>Loading models…</option></select></label>
+            <label>Asset for both portfolios<select data-underlying aria-label="Test asset">
               <option value="bitcoin">Bitcoin · BTC</option><option value="ethereum">Ethereum · ETH</option>
               <option value="nasdaq">Nasdaq-100 · NDX</option><option value="sp500">S&amp;P 500 · SPX</option>
             </select></label>
+            <div><span>Signal window</span>
+              <div class="lab-segment" data-backtest-periods aria-label="Signal window">
+                <button data-backtest-period="30D">30D</button>
+                <button data-backtest-period="90D">90D</button>
+                <button data-backtest-period="YTD">YTD</button>
+                <button data-backtest-period="1Y">1Y</button>
+                <button data-backtest-period="ALL" aria-pressed="true">All</button>
+              </div>
+            </div>
+            <button class="lab-btn" data-settings aria-expanded="false" aria-controls="assumptions">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h5m4 0h7M2 14h9m4 0h3"/><circle cx="9" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>
+              Assumptions
+            </button>
+          </div>
+          <div id="assumptions" hidden>
             <label><span data-positive-threshold-label>Enter above</span><output data-positive-value>+0.25</output>
               <input data-positive-threshold type="range" min="0" max="1" step="0.05" value="0.25" /></label>
             <label><span data-negative-threshold-label>Exit below</span><output data-negative-value>-0.25</output>
               <input data-negative-threshold type="range" min="-1" max="0" step="0.05" value="-0.25" /></label>
             <label>Cost per trade <output data-fees>10 bps</output>
               <input data-cost type="range" min="0" max="100" step="1" value="10" /></label>
-            <p>Start with $10,000 in cash. Trade at the next available price after a signal date. Hold the position between thresholds.</p>
-          </aside>
+            <button class="lab-btn" data-reset>Reset</button>
+            <p>Both portfolios start with $10,000 in cash. The strategy buys above the entry threshold and moves to cash below the exit threshold. Otherwise it holds its position. Buy &amp; hold buys once. Both pay the same cost per order.</p>
+          </div>
+        </section>
+        <div data-loading class="desk-box lab-wait" role="status">Matching dated scores to daily prices…</div>
+        <div class="lab-main" data-results hidden>
           <article class="desk-box lab-stage">
-            <header class="desk-row"><h2>Hypothetical performance</h2>
-              <div class="history-range" data-backtest-periods aria-label="Signal window">
-                <button data-backtest-period="30D">30D</button>
-                <button class="is-active" data-backtest-period="90D">90D</button>
-                <button data-backtest-period="YTD">YTD</button>
-                <button data-backtest-period="ALL">All</button>
+            <div class="lab-numbers" data-performance aria-live="polite"></div>
+            <p data-verdict></p>
+            <div class="lab-toolbar">
+              <div class="lab-segment" aria-label="Chart type">
+                <button data-view="equity" aria-pressed="true">Equity curve</button>
+                <button data-view="return" aria-pressed="false">Return</button>
+                <button data-view="drawdown" aria-pressed="false">Drawdown</button>
               </div>
-            </header>
-            <div class="lab-numbers" data-performance></div>
-            <div class="lab-toolbar"><div><button data-view="equity" aria-pressed="true">Equity</button><button data-view="drawdown" aria-pressed="false">Drawdown</button></div>
-              <span><i></i>Model &nbsp; <i></i>Buy &amp; hold</span></div>
-            <div data-equity>Loading market history…</div>
-            <div class="lab-caption"><span data-test-range></span><button data-download disabled>Export CSV ↓</button></div>
+              <div class="lab-legend"><span>Strategy</span><span>Buy &amp; hold</span></div>
+              <button class="lab-btn" data-expand title="Expand chart" aria-label="Expand chart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8M12 3H17V8M17 12V17H12M8 17H3V12"/></svg></button>
+            </div>
+            <div data-equity></div>
+            <div class="lab-caption"><span data-test-range></span><span data-source></span></div>
           </article>
+          <aside class="lab-aside">
+            <section class="desk-box">
+              <h2>Risk &amp; return</h2>
+              <div data-risk></div>
+            </section>
+            <section class="desk-box lab-record">
+              <h2>Forward-test record</h2>
+              <div data-proof></div>
+              <a href="#validation" data-review>Inspect the signals ↓</a>
+            </section>
+          </aside>
         </div>
-        <section class="desk-box lab-log"><div class="desk-row"><h2>Trade log</h2><span data-trade-count></span></div><div data-trades></div></section>
-      </div>
-      <section class="aq-page-section">
-        <div class="shell shell-wide">
-          <article class="aq-backtest-panel">
-            <div class="desk-row"><h2>Signal history</h2><span data-series-source></span></div>
+        <section class="desk-box lab-evidence" id="validation">
+          <div class="lab-tabs" role="group" aria-label="Validation">
+            <button data-pane="signals" aria-pressed="true">Forward test</button>
+            <button data-pane="orders" aria-pressed="false">Trade log <span data-trade-count></span></button>
+            <button data-pane="months" aria-pressed="false">Monthly returns</button>
+          </div>
+          <section data-panel="orders" hidden>
+            <h2>Simulated trades</h2>
+            <p>Each row connects an earlier score to a later execution price. The benchmark buys once at the first price.</p>
+            <div class="lab-table" data-trades></div>
+          </section>
+          <section data-panel="months" hidden>
+            <h2>Monthly returns after costs</h2>
+            <p>Each period runs from the prior month’s ending value. The first and last months can be partial.</p>
+            <div class="lab-table" data-months></div>
+          </section>
+          <section data-panel="signals">
+            <div class="lab-evidence-head"><h2>Dated signal history</h2><span data-series-source></span></div>
+            <p data-evidence-note>These are the workbook’s dated scores. The portfolio values above are simulated.</p>
             <div data-score-chart></div>
-            <p class="backtest-empty-copy" data-backtest-empty>Connecting to verified research feeds.</p>
+            <p class="backtest-empty-copy" data-backtest-empty>Connecting to research feeds.</p>
             <div class="backtest-kpis" aria-label="Backtest summary">
               <div><span>Observations</span><strong data-kpi-observations>--</strong></div>
               <div><span>Latest score</span><strong data-kpi-current>--</strong></div>
@@ -104,11 +153,9 @@
               </div>
             </div>
 
-            <p class="aq-disclosure">The chart above classifies dated scores. Performance uses only the dates covered by both feeds.</p>
-          </article>
-        </div>
-      </section>
-
+          </section>
+        </section>
+      </div>
       <section class="aq-page-section">
         <div class="shell shell-wide">
           <details class="aq-expandable-section reveal">
@@ -121,10 +168,10 @@
             </div>
 
             <div class="aq-expandable-body lab-method">
-              <p>The simulation starts in cash at the first available price after the first signal in the window. It uses the latest strictly earlier score on each UTC price date, through the last signal date. The asset is a user-selected test instrument and can differ from the model’s underlying market.</p>
+              <p>Both simulations start in cash at the first available price after the first signal in the window. For each daily price through the last signal date, the strategy uses the latest score from an earlier UTC date. Price availability can shorten the test window. The asset is a user-selected test instrument and can differ from the model’s underlying market.</p>
               <p>Above the entry threshold the portfolio holds the asset. Below the exit threshold it holds cash. Equality or neutral scores keep the previous position. The model pays the specified cost on every switch and buy-and-hold pays once at entry. Open positions are marked at the final price. One basis point is 0.01%.</p>
-              <p>Index returns exclude dividends. Cash earns zero. Taxes, financing, execution delays beyond one observation, and extra slippage are excluded. Source publication times and revisions are unverified. Price timestamps can include partial sessions. Short samples and parameter selection can distort results.</p>
-              <p>Results are hypothetical. Past results do not guarantee future performance.</p>
+              <p>Index returns exclude dividends. Cash earns zero. Taxes, financing, execution delays beyond one observation, and extra slippage are excluded. Daily observations use UTC dates and exclude the current UTC day. Exact publication times and later workbook edits cannot be verified. Short samples and parameter selection can distort results.</p>
+              <p>The forward-test history contains dated signals. Portfolio returns are hypothetical. The workbook provides no independent record of executed trades or separate holdout period. Past results do not guarantee future performance.</p>
             </div>
           </details>
         </div>
@@ -132,13 +179,10 @@
 
       <section class="aq-page-section">
         <div class="shell shell-wide">
-          <div class="aq-section-head reveal">
-            <div>
-              <p class="aq-section-label">Relative Strength</p>
-              <h2>Current ratio reads.</h2>
-            </div>
-          </div>
-          <article class="aq-panel reveal" data-ratio-models><p class="backtest-empty-copy">Connecting ratio models.</p></article>
+          <details class="aq-expandable-section">
+            <summary>Current relative strength</summary>
+            <article class="aq-panel" data-ratio-models><p class="backtest-empty-copy">Connecting ratio models.</p></article>
+          </details>
         </div>
       </section>
 

@@ -29,7 +29,7 @@ interface AppDependencies {
   config: AppConfig;
   database: AstravaDataStore;
   portfolioProvider: PortfolioProvider;
-  marketProvider: Pick<PublicMarketProvider, "getDashboard">;
+  marketProvider: Pick<PublicMarketProvider, "getDashboard"> & Partial<Pick<PublicMarketProvider, "getBacktestMarkets">>;
   onchainProvider?: OnchainProvider;
   workbookProvider: WorkbookProvider;
   valuationProvider: BitcoinValuationProvider;
@@ -116,6 +116,17 @@ export function createApp({ config, database, portfolioProvider, marketProvider,
   });
 
   app.use("/api/auth", createAuthRouter(config, database));
+
+  app.get("/api/backtest-prices", async (_request, response, next) => {
+    try {
+      const dashboard = await (marketProvider.getBacktestMarkets?.() ?? marketProvider.getDashboard());
+      if (dashboard.status === "ready") setPublicResearchCache(response, 300);
+      else response.setHeader("Cache-Control", "no-store");
+      response.json(dashboard);
+    } catch (error) {
+      next(error);
+    }
+  });
 
   app.get("/api/markets", async (_request, response, next) => {
     try {

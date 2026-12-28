@@ -1,4 +1,4 @@
-import { STARTING_CAPITAL, type SimulationRow } from "../shared/simulation.js";
+import { formatCapital, STARTING_CAPITAL, type SimulationRow } from "../shared/simulation.js";
 
 export type CurveView = "equity" | "return" | "drawdown";
 
@@ -6,28 +6,33 @@ const dollars = new Intl.NumberFormat("en-US", {
   style: "currency", currency: "USD", maximumFractionDigits: 0, minimumFractionDigits: 0
 });
 const detailed = new Intl.NumberFormat("en-US", { style:"currency", currency:"USD" });
-const currency = (value: number) => dollars.format(value);
+const small = new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", maximumFractionDigits:6 });
+const compact = new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", notation:"compact", maximumSignificantDigits:4 });
 export const percent = (value: number) => (value * 100).toFixed(2) + "%";
 const shortMonth = new Intl.DateTimeFormat("en-US", { month:"short", year:"2-digit", timeZone:"UTC" });
 const shortDay = new Intl.DateTimeFormat("en-US", { month:"short", day:"numeric", timeZone:"UTC" });
 
-function scale(min: number, max: number, view: CurveView) {
-  const base = view === "equity" ? STARTING_CAPITAL : 0;
-  const padding = Math.max((max - min) * .06, view === "equity" ? 5 : .0005);
+function scale(min: number, max: number, view: CurveView, capital: number) {
+  const base = view === "equity" ? capital : 0;
+  const padding = Math.max((max - min) * .06, view === "equity" ? capital * .0005 : .0005);
   const low = Math.min(min,base) - padding;
   const high = view === "drawdown" ? 0 : Math.max(max,base) + padding;
   const rough = (high - low) / 5;
-  const unit = 10 ** Math.floor(Math.log10(rough));
-  const step = [1,2,2.5,5,10].find(n=>unit*n >= rough)! * unit;
+  const exponent = Math.floor(Math.log10(rough));
+  const unit = 10 ** exponent;
+  const multiple = [1,2,2.5,5,10].find(n=>unit*n >= rough)!;
+  const step = multiple * unit;
+  const precision = Math.max(0, (multiple === 2.5 ? 1 : multiple === 10 ? -1 : 0) - exponent);
   const bottom = Math.floor(low/step);
   const top = Math.ceil(high/step);
-  return { base, min:bottom*step, max:top*step,
+  return { base, precision, min:bottom*step, max:top*step,
     ticks: Array.from({length:top-bottom+1},(_,i)=>(bottom+i)*step) };
 }
 
 // Keep both curves on the same linear scale, including the pre-cost baseline.
 export function createEquityChart(root: HTMLElement) {
   let rows: SimulationRow[] = [];
+  let capital = STARTING_CAPITAL;
   let view: CurveView = "equity";
   let selected = 0;
   let previousWidth = 0;
@@ -44,13 +49,16 @@ export function createEquityChart(root: HTMLElement) {
     const start = times[0]!, duration = times[last]! - start;
     const x = (i:number) => left+(times[i]!-start)/duration*(right-left);
     const project = (equity:number,drawdown:number) =>
-      view === "equity" ? equity : view === "return" ? equity/STARTING_CAPITAL-1 : drawdown;
+      view === "equity" ? equity : view === "return" ? equity/capital-1 : drawdown;
     const strategy = rows.map(r=>project(r.equity,r.drawdown));
     const market = rows.map(r=>project(r.benchmark,r.benchmarkDrawdown));
-    const limits = scale(Math.min(...strategy,...market),Math.max(...strategy,...market),view);
+    const limits = scale(Math.min(...strategy,...market),Math.max(...strategy,...market),view,capital);
     const y = (v:number)=>top+(limits.max-v)/(limits.max-limits.min)*(bottom-top);
-    const fmt = view === "equity" ? currency : percent;
-    const readValue = view === "equity" ? detailed.format : percent;
+    const { precision } = limits;
+    const axis = limits.max >= 1e6 ? compact : precision === 0 ? dollars :
+      new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", minimumFractionDigits:precision, maximumFractionDigits:precision });
+    const fmt = view === "equity" ? axis.format : percent;
+    const readValue = view === "equity" ? (capital < 10 ? small : detailed).format : percent;
     const path = (values:number[]) => values.map((v,i)=>
       (i?"L":"M")+x(i).toFixed(2)+" "+y(v).toFixed(2)).join(" ");
     const line = path(strategy);
@@ -83,7 +91,7 @@ export function createEquityChart(root: HTMLElement) {
         <circle fill="#ffb35c" r="5" stroke="#101928" stroke-width="2"/>
         <circle fill="#83baff" r="5" stroke="#101928" stroke-width="2"/>
       </svg>
-      <div class="position-key"><span>Invested</span><span>Cash</span><span>Starting ${view==="equity"?"balance $10,000":"level 0%"}</span></div>`;
+      <div class="position-key"><span>Invested</span><span>Cash</span><span>Starting ${view==="equity"?"balance $"+formatCapital(capital):"level 0%"}</span></div>`;
     const svg = root.querySelector("svg")!;
     const guide = svg.querySelector("line")!;
     const dots = svg.querySelectorAll("circle");
@@ -123,7 +131,8 @@ export function createEquityChart(root: HTMLElement) {
   }
   new ResizeObserver(()=>{if (root.clientWidth !== previousWidth) render();}).observe(root);
   document.addEventListener("fullscreenchange",render);
-  return (next:SimulationRow[], mode:CurveView) => {
+  return (next:SimulationRow[], mode:CurveView, startingAmount:number) => {
+    capital = startingAmount;
     rows = next;
     view = mode;
     selected = rows.length-1;

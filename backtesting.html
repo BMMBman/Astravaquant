@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Compare $10,000 invested using a signal with buying and holding the same asset. Inspect the dated scores, simulated trades, and monthly returns."
+      content="Choose a starting amount and compare a trading strategy with buying and holding the same asset. Inspect the dated scores, simulated trades, and monthly returns."
     />
     <title>Backtest Lab | AstravaQuant</title>
     <link rel="icon" href="assets/astravaquant-favicon-temporary.svg" type="image/svg+xml" />
@@ -36,7 +36,7 @@
         <div class="desk-title">
           <div>
             <p class="desk-label">Backtest lab &nbsp; / &nbsp; Hypothetical returns</p>
-            <h1>Growth of $10,000</h1>
+            <h1>Growth of <span data-start-value>$10,000</span></h1>
           </div>
           <div class="lab-tools">
             <span class="feed-state" data-backtest-status data-state="loading"><i></i><span>Connecting feeds</span></span>
@@ -45,6 +45,9 @@
         </div>
         <section class="desk-box lab-config" aria-label="Backtest settings">
           <div class="lab-filters">
+            <label>Starting capital (USD)
+              <span class="lab-amount"><span aria-hidden="true">$</span><input type="text" inputmode="decimal" data-capital value="10,000" autocomplete="off" spellcheck="false" aria-describedby="capital-error" /></span>
+            </label>
             <label>Strategy signal<select data-series-select aria-label="Signal model"><option>Loading models…</option></select></label>
             <label>Asset for both portfolios<select data-underlying aria-label="Test asset">
               <option value="bitcoin">Bitcoin · BTC</option><option value="ethereum">Ethereum · ETH</option>
@@ -64,6 +67,7 @@
               Assumptions
             </button>
           </div>
+          <p id="capital-error" role="status" hidden></p>
           <div id="assumptions" hidden>
             <label><span data-positive-threshold-label>Enter above</span><output data-positive-value>+0.25</output>
               <input data-positive-threshold type="range" min="0" max="1" step="0.05" value="0.25" /></label>
@@ -72,7 +76,7 @@
             <label>Cost per trade <output data-fees>10 bps</output>
               <input data-cost type="range" min="0" max="100" step="1" value="10" /></label>
             <button class="lab-btn" data-reset>Reset</button>
-            <p>Both portfolios start with $10,000 in cash. The strategy buys above the entry threshold and moves to cash below the exit threshold. Otherwise it holds its position. Buy &amp; hold buys once. Both pay the same cost per order.</p>
+            <p>Both portfolios start with <span data-start-value>$10,000</span> in cash. The strategy buys above the entry threshold and moves to cash below the exit threshold. Otherwise it holds its position. Buy &amp; hold buys once. Both pay the same cost per order.</p>
           </div>
         </section>
         <div data-loading class="desk-box lab-wait" role="status">Matching dated scores to daily prices…</div>

@@ -2,6 +2,18 @@ import type { MarketPoint, WorkbookScorePoint } from "./contracts.js";
 
 export const STARTING_CAPITAL = 10_000;
 
+// Accept plain numbers and pasted US dollar amounts without guessing at separators.
+export function parseCapital(input: string): number | null {
+  const amount = input.trim().replace(/^\$\s*/, "");
+  if (!/^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{0,2})?|\.\d{1,2})$/.test(amount)) return null;
+  const value = Number(amount.replaceAll(",", ""));
+  return value > 0 && Number.isSafeInteger(Math.round(value * 100)) ? value : null;
+}
+
+export function formatCapital(value: number): string {
+  return value.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 });
+}
+
 export interface SimulationRow {
   date: string;
   signalDate: string;
@@ -21,7 +33,7 @@ export function simulate(
   observations: WorkbookScorePoint[], prices: MarketPoint[],
   exit: number, entry: number, costBps: number, capital = STARTING_CAPITAL
 ): SimulationRow[] {
-  if (!(exit < entry && costBps >= 0 && costBps < 10000 && capital > 0)) throw new RangeError("Invalid assumptions");
+  if (!(exit < entry && costBps >= 0 && costBps < 10000 && Number.isFinite(capital) && capital > 0)) throw new RangeError("Invalid assumptions");
   const signals = observations.filter(p => Number.isFinite(p.score)).sort((a,b) => a.date.localeCompare(b.date));
   const end = signals.at(-1)?.date;
   if (!end) return [];

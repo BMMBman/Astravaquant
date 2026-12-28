@@ -1,5 +1,5 @@
 import { publicModel, requestedModel } from "./model-links.js";
-import { comparison, STARTING_CAPITAL, simulate, type SimulationRow } from "../shared/simulation.js";
+import { comparison, formatCapital, parseCapital, STARTING_CAPITAL, simulate, type SimulationRow } from "../shared/simulation.js";
 import { createEquityChart, percent, type CurveView } from "./equity-chart.js";
 import { drawSeries } from "./series-chart.js";
 import type {
@@ -121,7 +121,7 @@ function windowSeries(series: BacktestSeries, period: BacktestPeriod): BacktestS
 
 const signedPercent = (value: number) => (value > 0 ? "+" : "") + percent(value);
 const money = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
-const signedMoney = (value: number) => (value >= .005 ? "+" : "") + money.format(Math.abs(value) < .005 ? 0 : value);
+
 const tone = (v: number) => v > 0 ? "up" : v < 0 ? "down" : "";
 
 interface Run {
@@ -130,16 +130,17 @@ interface Run {
   source: string;
   entry: number;
   exit: number;
+  capital: number;
   cost: number;
   rows: SimulationRow[];
 }
 
 function renderSimulation(run: Run): void {
-  const { series, asset, source, entry, exit, cost, rows } = run;
+  const { series, asset, source, entry, exit, cost, capital, rows } = run;
   const forward = /forward test/i.test(series.sourceTab);
   setText(".lab-record h2", forward ? "Forward-test record" : "Signal record");
   setText("[data-pane=signals]", forward ? "Forward test" : "Signal history");
-  const summary = comparison(rows);
+  const summary = comparison(rows, capital);
   const wait = document.querySelector<HTMLElement>("[data-loading]")!;
   const log = document.querySelector<HTMLElement>("[data-trades]")!;
   const months = document.querySelector<HTMLElement>("[data-months]")!;
@@ -159,15 +160,19 @@ function renderSimulation(run: Run): void {
   const { last, trades, periods, gap, strategyReturn, marketReturn, drawdown, benchmarkDrawdown, exposure, signalCount } = summary;
   const startDate = formatDate(rows[0]!.date);
   const endDate = formatDate(last.date);
-  const delta = (Math.abs(gap)<.005 ? 0 : gap/STARTING_CAPITAL*100).toFixed(2);
-  const gapLabel = Math.abs(gap)<.005 ? "No difference" : gap>0 ? "Strategy ahead" : "Strategy behind";
+  const delta = (Math.abs(gap/capital) < 1e-12 ? 0 : gap/capital*100).toFixed(2);
+  const dollars = capital < 10 ? new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", maximumFractionDigits:6 }) : money;
+  const tolerance = Math.max(capital * 1e-12, capital < 10 ? .0000005 : .005);
+  const signedMoney = (value: number) => (value >= tolerance ? "+" : "") + dollars.format(Math.abs(value) < tolerance ? 0 : value);
+  const balance = (text: string, color = "") => `<strong class="${color}"${text.length > 11 ? " data-long" : ""}>${text}</strong>`;
+  const gapLabel = Math.abs(gap)<tolerance ? "No difference" : gap>0 ? "Strategy ahead" : "Strategy behind";
   document.querySelector<HTMLElement>("[data-performance]")!.innerHTML = `
-    <div><span>Strategy</span><strong>${money.format(last.equity)}</strong><small>${signedPercent(strategyReturn)} return</small></div>
-    <div><span>Buy &amp; hold</span><strong>${money.format(last.benchmark)}</strong><small>${signedPercent(marketReturn)} return</small></div>
-    <div><span>${gapLabel}</span><strong class="${tone(gap)}">${signedMoney(gap)}</strong><small>${Number(delta)>0?"+":""}${delta} percentage points</small></div>`;
-  const profit = (v:number) => Math.abs(v-STARTING_CAPITAL)<.005 ? "broke even"
-    : (v>STARTING_CAPITAL?"gained ":"lost ")+money.format(Math.abs(v-STARTING_CAPITAL));
-  const identical = rows.every(row => Math.abs(row.equity - row.benchmark) < .005);
+    <div><span>Strategy</span>${balance(dollars.format(last.equity))}<small>${signedPercent(strategyReturn)} return</small></div>
+    <div><span>Buy &amp; hold</span>${balance(dollars.format(last.benchmark))}<small>${signedPercent(marketReturn)} return</small></div>
+    <div><span>${gapLabel}</span>${balance(signedMoney(gap), tone(gap))}<small>${Number(delta)>0?"+":""}${delta} percentage points</small></div>`;
+  const profit = (v:number) => Math.abs(v-capital)<tolerance ? "broke even"
+    : (v>capital?"gained ":"lost ")+dollars.format(Math.abs(v-capital));
+  const identical = rows.every(row => Math.abs(row.equity - row.benchmark) < tolerance);
   setText("[data-verdict]", identical
     ? "Both portfolios "+profit(last.equity)+" on "+asset+" after costs. The curves overlap."
     : "On "+asset+", the strategy "+profit(last.equity)+" and buy & hold "+profit(last.benchmark)+", after costs.");
@@ -175,7 +180,7 @@ function renderSimulation(run: Run): void {
   setText("[data-source]", source+" · "+cost+" bps per order");
 
   const riskRows = [
-    ["Net profit", signedMoney(last.equity-STARTING_CAPITAL), signedMoney(last.benchmark-STARTING_CAPITAL)],
+    ["Net profit", signedMoney(last.equity-capital), signedMoney(last.benchmark-capital)],
     ["Max drawdown", percent(drawdown), percent(benchmarkDrawdown)],
     ["Time invested", percent(exposure), "100%"],
     ["Orders", String(trades.length), "1"]
@@ -199,13 +204,13 @@ function renderSimulation(run: Run): void {
   setText("[data-trade-count]",String(trades.length));
   log.innerHTML = trades.length ? `<table><thead><tr><th>Signal date</th><th>Score</th><th>Trade date</th><th>Order</th><th>Price / index</th><th>Strategy</th><th>Buy &amp; hold</th></tr></thead>
     <tbody>${[...trades].reverse().map(r=>`<tr><td>${formatDate(r.signalDate)}</td><td>${formatScore(r.score,series.scoreSuffix)}</td><td>${formatDate(r.date)}</td>
-    <td class="${r.action === "Buy"?"up":"down"}">${r.action}</td><td>${r.price.toFixed(2)}</td><td>${money.format(r.equity)}</td><td>${money.format(r.benchmark)}</td></tr>`).join("")}</tbody></table>`
+    <td class="${r.action === "Buy"?"up":"down"}">${r.action}</td><td>${r.price.toFixed(2)}</td><td>${dollars.format(r.equity)}</td><td>${dollars.format(r.benchmark)}</td></tr>`).join("")}</tbody></table>`
     : "No trades triggered. The strategy stayed in cash.";
   months.innerHTML = `<table><thead><tr><th>Month</th><th>Strategy</th><th>Buy &amp; hold</th><th>Difference</th></tr></thead><tbody>
     ${[...periods].reverse().map(m=>`<tr><td>${m.month}</td><td class="${tone(m.strategyReturn)}">${signedPercent(m.strategyReturn)}</td>
       <td class="${tone(m.marketReturn)}">${signedPercent(m.marketReturn)}</td><td>${(m.difference*100).toFixed(2)} pp</td></tr>`).join("")}</tbody></table>`;
   download.onclick = () => {
-    const assumptions = [publicModel(series.id), asset, source, STARTING_CAPITAL, entry, exit, cost];
+    const assumptions = [publicModel(series.id), asset, source, capital, entry, exit, cost];
     const csv = [
       ["model","asset","prices","capital","entryAbove","exitBelow","costBps",...Object.keys(last),"difference"],
       ...rows.map(r=>[...assumptions,...Object.values(r),r.equity-r.benchmark])
@@ -324,6 +329,9 @@ export async function bootBacktesting(): Promise<void> {
 
   const asset = document.querySelector<HTMLSelectElement>("[data-underlying]")!;
   const cost = document.querySelector<HTMLInputElement>("[data-cost]")!;
+  const amount = document.querySelector<HTMLInputElement>("[data-capital]")!;
+  const error = document.getElementById("capital-error")!;
+  let capital = STARTING_CAPITAL;
   const priceTask = loadPrices();
   let markets: MarketDashboard | null | undefined;
   let view: CurveView = "equity";
@@ -423,7 +431,19 @@ export async function bootBacktesting(): Promise<void> {
     setText("[data-negative-threshold-label]", "Exit below");
     setText("[data-positive-threshold-label]", "Enter above");
   };
-  const rerender = (resetObservations = false) => {
+  const updateAmount = () => {
+    const value = parseCapital(amount.value);
+    error.hidden = value !== null;
+    amount.setAttribute("aria-invalid", String(value === null));
+    if (value === null) {
+      error.textContent = "Enter a positive USD amount with up to two decimal places. Results still use $" + formatCapital(capital) + ".";
+      return false;
+    }
+    capital = value;
+    document.querySelectorAll("[data-start-value]").forEach(node => node.textContent = "$" + formatCapital(capital));
+    return true;
+  };
+  const rerender = (resetObservations = false, capitalOnly = false) => {
     if (resetObservations) observationLimit = observationBatch;
     const fullSeries = selectedSeries();
     if (+negativeInput.value === 0 && +positiveInput.value === 0) {
@@ -442,11 +462,12 @@ export async function bootBacktesting(): Promise<void> {
       if (markets !== undefined) {
         const today = new Date().toISOString().slice(0,10);
         const prices = metric?.points.filter(p=>p.timestamp.slice(0,10)<today) ?? [];
-        rows = simulate(visibleSeries.points,prices,negative,positive,Number(cost.value));
+        rows = simulate(visibleSeries.points,prices,negative,positive,Number(cost.value),capital);
         renderSimulation({series:visibleSeries, asset:metric?.label ?? asset.value, source:metric?.source ?? "",
-          entry:positive, exit:negative, cost:Number(cost.value), rows});
-        plot(rows, view);
+          entry:positive, exit:negative, cost:Number(cost.value), capital, rows});
+        plot(rows, view, capital);
       }
+      if (capitalOnly) return;
       renderSeries(visibleSeries, fullSeries.points.length, negative, positive, observationLimit, transitionLimit);
       document.querySelector<HTMLButtonElement>("[data-show-more-observations]")?.addEventListener("click", () => {
         observationLimit += observationBatch;
@@ -454,14 +475,32 @@ export async function bootBacktesting(): Promise<void> {
       });
     }
   };
+  amount.onfocus = () => {
+    if (parseCapital(amount.value) !== null) amount.value = String(capital);
+    amount.select();
+  };
+  amount.oninput = () => { if (updateAmount()) rerender(false, true); };
+  amount.onblur = () => {
+    if (parseCapital(amount.value) !== null) amount.value = formatCapital(capital);
+  };
+  amount.onkeydown = event => {
+    if (event.key === "Escape") {
+      amount.value = formatCapital(capital);
+      updateAmount();
+      amount.blur();
+    } else if (event.key === "Enter" && !error.hidden) amount.select();
+    else if (event.key === "Enter") amount.blur();
+  };
   document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(button=>button.onclick = () => {
     view = button.dataset.view as CurveView;
     document.querySelectorAll("[data-view]").forEach(node=>node.setAttribute("aria-pressed",String(node===button)));
-    plot(rows,view);
+    plot(rows, view, capital);
   });
   document.querySelector<HTMLButtonElement>("[data-reset]")!.onclick = () => {
     thresholds.set(selectedSeries().id,selectedSeries().defaultThresholds);
     cost.value = "10";
+    amount.value = formatCapital(STARTING_CAPITAL);
+    updateAmount();
     matchAsset();
     syncControls();
     document.querySelector<HTMLButtonElement>('[data-backtest-period="ALL"]')!.click();
@@ -486,6 +525,7 @@ export async function bootBacktesting(): Promise<void> {
     });
   });
   syncControls();
+  updateAmount();
   rerender();
   markets = await priceTask;
   rerender();

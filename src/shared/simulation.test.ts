@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comparison, simulate } from "./simulation.js";
+import { comparison, formatCapital, parseCapital, simulate } from "./simulation.js";
 
 const date = (day:number) => "2026-01-0" + day;
 const signals = [1,0,-1,1,1].map((score,i) => ({date:date(i+1),score}));
@@ -24,6 +24,30 @@ describe("hypothetical simulation", () => {
 });
 
 describe("strategy and benchmark comparison", () => {
+  it("accepts positive US amounts with optional cents and grouping", () => {
+    expect(parseCapital(" $25,000.50 ")).toBe(25000.5);
+    expect(parseCapital(".01")).toBe(0.01);
+    expect(parseCapital("1000")).toBe(1000);
+    expect(formatCapital(25000.5)).toBe("25,000.50");
+    for (const invalid of ["", "0", "-1", "1e6", "1,5", "5.123", "NaN", "Infinity", "9".repeat(50)]) {
+      expect(parseCapital(invalid)).toBeNull();
+    }
+  });
+
+  it("scales both portfolios and dollar differences while preserving returns and drawdowns", () => {
+    const base = comparison(simulate(signals, prices, -.25, .25, 10))!;
+    for (const capital of [.01, 2000, 25000.5, 1e9]) {
+      const run = comparison(simulate(signals, prices, -.25, .25, 10, capital), capital)!;
+      expect(run.last.equity).toBeCloseTo(base.last.equity * capital / 10000);
+      expect(run.last.benchmark).toBeCloseTo(base.last.benchmark * capital / 10000);
+      expect(run.gap).toBeCloseTo(base.gap * capital / 10000);
+      expect(run.strategyReturn).toBeCloseTo(base.strategyReturn);
+      expect(run.marketReturn).toBeCloseTo(base.marketReturn);
+      expect(run.periods[0]!.difference).toBeCloseTo(base.periods[0]!.difference);
+      expect(run.drawdown).toBeCloseTo(base.drawdown);
+    }
+  });
+
   it("reports both end balances, relative dollars, exposure and separate peak losses", () => {
     const test = comparison(simulate(signals, prices, -.25, .25, 0))!;
     expect(test.last.equity).toBe(9000);

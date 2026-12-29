@@ -1,3 +1,4 @@
+import { isNewSniper, sniperModel } from "../shared/sniper.js";
 import { publicModel, requestedModel } from "./model-links.js";
 import { drawSeries } from "./series-chart.js";
 import type {
@@ -16,26 +17,22 @@ const modelSections: Record<string, string> = {
   sniper1d: "01 / Daily trend",
   mtpi: "02 / Medium-term trend",
   liquiditytpi: "03 / Global liquidity",
-  btc6d: "04 / Bitcoin trend",
-  eth6d: "05 / Ethereum trend",
-  ndx6d: "06 / Nasdaq-100 trend",
+  btc6d: "04 / Long-term trend",
+  eth6d: "05 / Long-term trend",
+  ndx6d: "06 / Long-term trend",
   ltpi: "07 / Long-term trend",
   mrpi: "08 / Rates"
 };
 const modelPurposes: Record<string, string> = {
-  sniper1d: "Daily Total ES model published from 1D SNIPER V1 with its own forward-test record.",
   mtpi: "Measures the broader crypto market trend over the medium term.",
   liquiditytpi: "Global liquidity trend model built from sovereign yields, the dollar, high-yield spreads, and central-bank balance sheets.",
-  btc6d: "Bitcoin six-day Sniper V1 model with an independently dated forward-test record.",
-  eth6d: "Ethereum six-day Sniper V1 model with an independently dated forward-test record.",
-  ndx6d: "Nasdaq-100 six-day Sniper V1 model with an independently dated forward-test record.",
   ltpi: "Long-term trend module published from LT with its own forward-test record.",
   mrpi: "Measures tightening versus easing pressure in the 10-year Treasury backdrop."
 };
 const modelFilters: Array<{ id: ModelFilter; label: string }> = [
   { id: "all", label: "All models" },
   { id: "core", label: "Core trend" },
-  { id: "six-day", label: "6D Sniper" },
+  { id: "six-day", label: "6D Sniper · Long-term" },
   { id: "macro", label: "Macro & rates" }
 ];
 const modelCategories: Record<string, Exclude<ModelFilter, "all">> = {
@@ -53,12 +50,10 @@ let selectedModelFilter: ModelFilter = "all";
 const selectedPeriods = new Map<string,HistoryPeriod>();
 
 function modelDisplayName(signal: Pick<WorkbookModelSignal, "id" | "name">): string {
-  if (signal.id === "sniper1d") return "Total ES 1D Sniper";
+  const sniper = sniperModel(signal.id);
+  if (sniper) return sniper.name;
   if (signal.id === "mtpi") return "Medium Term Trend";
   if (signal.id === "liquiditytpi") return "Liquidity Trend TPI";
-  if (signal.id === "btc6d") return "BTC 6D Sniper V1";
-  if (signal.id === "eth6d") return "ETH 6D Sniper V1";
-  if (signal.id === "ndx6d") return "NDX 6D Sniper V1";
   if (signal.id === "ltpi") return "Long-Term Trend";
   if (signal.id === "mrpi") return "10US Treasury Module";
   return signal.name;
@@ -123,7 +118,7 @@ function gaugeTitle(signal: WorkbookModelSignal): string {
 
 function gaugeDescription(signal: WorkbookModelSignal): string {
   if (signal.id === "mrpi") return "Standardized from -1.00 tightening to +1.00 easing.";
-  return "Standardized from -1.00 defensive to +1.00 long.";
+  return "−1.00 risk-off to +1.00 risk-on.";
 }
 
 function gaugeAxis(signal: WorkbookModelSignal): [string, string, string] {
@@ -136,16 +131,18 @@ function gaugeAriaLabel(signal: WorkbookModelSignal): string {
 }
 
 function panelMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries | undefined, period: HistoryPeriod): string {
+  const sniper = sniperModel(signal.id);
+  const start = series?.points[0]?.date;
   const latestDate = series?.points.at(-1)?.date;
   const updated = formatUpdatedLabel(signal.updatedLabel) ?? (latestDate ? formatDate(`${latestDate}T00:00:00.000Z`) : "Current published state");
   const classificationTone = tone(signal);
   const [leftAxis, middleAxis, rightAxis] = gaugeAxis(signal);
   return `<article id="${escapeHtml(signal.id)}" class="aq-model-card" data-model-id="${escapeHtml(signal.id)}" data-model-history-card="${escapeHtml(signal.id)}">
     <header class="aq-model-head">
-      <div>
-        <p class="aq-section-label">${escapeHtml(modelSections[signal.id] ?? "Model")}</p>
-        <h3>${escapeHtml(modelDisplayName(signal))}</h3>
-        <p>${escapeHtml(modelPurposes[signal.id] ?? signal.scope)}</p>
+      <div class="model-intro">
+        <p class="aq-section-label">${escapeHtml(modelSections[signal.id] ?? "Model")}${isNewSniper(signal.id, start) ? '<span class="sniper-new">New model</span>' : ""}</p>
+        <h3${sniper ? ' class="sniper-name"' : ""}>${escapeHtml(modelDisplayName(signal))}</h3>
+        <p>${escapeHtml(sniper?.description ?? modelPurposes[signal.id] ?? signal.scope)}</p>
       </div>
       <a class="desk-btn" href="backtesting.html?model=${publicModel(signal.id)}">Run backtest ↗</a>
     </header>
@@ -181,7 +178,7 @@ function panelMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries | 
         </div>
       </section>
       <div class="aq-model-chart-wrap">
-        <strong>Forward test · ${series?.points.length ?? 0} observations</strong>
+        <div class="model-record"><strong>Forward test</strong><span>${series?.points.length ?? 0} observations</span>${start ? `<span>Since ${formatDate(start)}</span>` : ""}</div>
         ${series && series.points.length > 1 ? periodButtons(period) : ""}
         <div class="desk-plot" data-model-history-chart="${escapeHtml(signal.id)}"><span>${escapeHtml(series?.message ?? "Historical series unavailable.")}</span></div>
         <div class="aq-chart-foot">
@@ -195,11 +192,13 @@ function panelMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries | 
 
 function selectorMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries | undefined): string {
   const selected = signal.id === selectedModelId;
+  const sniper = sniperModel(signal.id);
+  const recent = isNewSniper(signal.id, series?.points[0]?.date);
   const observationCount = series?.points.length ?? 0;
   const latest = series?.points.at(-1)?.date;
   return `<button
     type="button"
-    class="aq-model-selector-card${selected ? " is-selected" : ""}"
+    class="aq-model-selector-card${sniper ? " sniper-tab" : ""}${selected ? " is-selected" : ""}"
     data-model-selector-id="${escapeHtml(signal.id)}"
     data-model-id="${escapeHtml(signal.id)}"
     data-tone="${tone(signal)}"
@@ -208,8 +207,8 @@ function selectorMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries
     aria-controls="active-model-panel"
     tabindex="${selected ? "0" : "-1"}"
   >
-    <span class="aq-model-selector-top"><small>${escapeHtml(modelSections[signal.id]?.split(" / ")[0] ?? "Model")}</small><em><i></i><span data-model-state>${escapeHtml(signal.state)}</span></em></span>
-    <strong>${escapeHtml(modelDisplayName(signal))}</strong>
+    <span class="aq-model-selector-top">${sniper ? `<span class="sniper-horizon">${sniper.horizon}</span>` : ""}<em><i></i><span data-model-state>${escapeHtml(signal.state)}</span></em></span>
+    <strong><span>${escapeHtml(modelDisplayName(signal))}</span>${recent ? '<span class="sniper-new">New</span>' : ""}</strong>
     <span class="aq-model-selector-bottom"><b data-model-value>${formatScore(signal.value)}</b><small>${observationCount ? `${observationCount} obs` : "No history"}${latest ? ` · ${escapeHtml(formatDate(`${latest}T00:00:00.000Z`))}` : ""}</small></span>
   </button>`;
 }
@@ -229,7 +228,7 @@ export function renderModelHistory(dashboard: WorkbookDashboard): void {
 
   root.innerHTML = `<div class="aq-model-explorer">
     <div class="aq-model-filter" role="group" aria-label="Filter model directory">
-      ${modelFilters.map(({ id, label }) => `<button type="button" data-model-filter="${id}" class="${id === selectedModelFilter ? "is-active" : ""}" aria-pressed="${id === selectedModelFilter}">${label}</button>`).join("")}
+      ${modelFilters.map(({ id, label }) => `<button type="button" data-model-filter="${id}" class="${id === "six-day" ? "sniper-name " : ""}${id === selectedModelFilter ? "is-active" : ""}" aria-pressed="${id === selectedModelFilter}">${label}</button>`).join("")}
     </div>
     <div class="aq-model-selector" role="tablist" aria-label="Published models"></div>
     <div id="active-model-panel" class="aq-model-active" role="tabpanel"></div>

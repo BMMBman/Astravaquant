@@ -1,3 +1,4 @@
+import { isNewSniper, sniperModel } from "../shared/sniper.js";
 import { publicModel, requestedModel } from "./model-links.js";
 import { comparison, formatCapital, parseCapital, STARTING_CAPITAL, simulate, type SimulationRow } from "../shared/simulation.js";
 import { createEquityChart, percent, type CurveView } from "./equity-chart.js";
@@ -80,7 +81,7 @@ function coreSeries(series: WorkbookScoreSeries): BacktestSeries {
   const isMrpi = series.id === "mrpi";
   return {
     ...series,
-    label: isMrpi ? "10US Treasury Module" : series.id === "sniper1d" ? "Total ES 1D Sniper" : series.label,
+    label: isMrpi ? "10US Treasury Module" : sniperModel(series.id)?.name ?? series.label,
     extent: [-1, 1],
     defaultThresholds: [-0.25, 0.25],
     thresholdStep: 0.05,
@@ -150,7 +151,8 @@ function renderSimulation(run: Run): void {
   download.disabled = !summary;
   download.onclick = null;
   if (!summary) {
-    wait.textContent = !source ? "Price history is unavailable. Choose a different asset or retry later."
+    wait.textContent = !series.points.length ? "No signal history is available for this model. Refresh or choose another model."
+      : !source ? "Price history is unavailable. Choose a different asset or retry later."
       : "Fewer than two daily prices overlap this signal window. Try All or select another model.";
     log.textContent = months.textContent = "No portfolio comparison available.";
     setText("[data-trade-count]", "");
@@ -333,7 +335,7 @@ export async function bootBacktesting(): Promise<void> {
   const error = document.getElementById("capital-error")!;
   let capital = STARTING_CAPITAL;
   const priceTask = loadPrices();
-  let markets: MarketDashboard | null | undefined;
+  let markets: MarketDashboard | null | undefined = undefined;
   let view: CurveView = "equity";
   let rows: SimulationRow[] = [];
   const plot = createEquityChart(document.querySelector<HTMLElement>("[data-equity]")!);
@@ -399,7 +401,12 @@ export async function bootBacktesting(): Promise<void> {
           : "Research feeds unavailable";
   }
 
-  seriesSelect.innerHTML = series.map((candidate) => `<option value="${escapeHtml(candidate.id)}">${escapeHtml(candidate.label)}</option>`).join("");
+  seriesSelect.innerHTML = series.map(candidate => {
+    const model = sniperModel(candidate.id);
+    const label = model ? model.name + " · " + model.horizon : candidate.label;
+    const recent = isNewSniper(candidate.id, candidate.points[0]?.date);
+    return `<option value="${escapeHtml(candidate.id)}">${escapeHtml(label)}${recent ? " · New" : ""}</option>`;
+  }).join("");
   const mediumTermTrend = series.find((candidate) => candidate.id === "mtpi" && candidate.status === "ready");
   const valuation = series.find((candidate) => candidate.id === "bitcoin-valuation" && candidate.points.length > 0);
   const requested = requestedModel();
@@ -418,6 +425,9 @@ export async function bootBacktesting(): Promise<void> {
   const selectedSeries = () => series.find((candidate) => candidate.id === seriesSelect.value) ?? series[0]!;
   const syncControls = () => {
     const active = selectedSeries();
+    const sniper = sniperModel(active.id);
+    seriesSelect.classList.toggle("sniper-choice", !!sniper);
+    seriesSelect.title = sniper ? sniper.name + " · " + sniper.horizon : active.label;
     const [minimum, maximum] = active.extent;
     const [negative, positive] = thresholds.get(active.id) ?? active.defaultThresholds;
     negativeInput.min = String(minimum);

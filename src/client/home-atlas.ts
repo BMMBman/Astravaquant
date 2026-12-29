@@ -217,12 +217,12 @@ function trendMarkup(workbook: WorkbookDashboard): string {
   const signals = new Map(workbook.signals.map((signal) => [signal.id, signal]));
   const series = new Map(workbook.scoreSeries.map((item) => [item.id, item]));
   const cards = [
-    ["sniper1d", "Total ES 1D / 1D SNIPER V1"],
+    ["sniper1d", "Total Crypto Market Cap 1D Sniper"],
     ["mtpi", "Medium Term Trend"],
     ["liquiditytpi", "Liquidity Trend TPI / Global Liquidity"],
-    ["btc6d", "BTC 6D / Sniper V1"],
-    ["eth6d", "ETH 6D / Sniper V1"],
-    ["ndx6d", "NDX 6D / Sniper V1"],
+    ["btc6d", "BTC 6D Sniper / Long-term trend"],
+    ["eth6d", "ETH 6D Sniper / Long-term trend"],
+    ["ndx6d", "NDX 6D Sniper / Long-term trend"],
     ["ltpi", "Long-Term Trend / LT"]
   ] as const;
   return `<div class="aq-atlas-intro"><span>Seven distinct systems with source-paired histories</span><p>Daily, medium-term, global-liquidity, six-day asset, and long-term readings remain separate so every model retains its own current signal and forward-test record.</p></div>

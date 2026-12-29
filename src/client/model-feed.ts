@@ -354,7 +354,7 @@ function setSignalSyncState(snapshot: WorkbookSignalSnapshot | null): void {
   }
   const cadence = Math.max(1, Math.round(snapshot.refreshSeconds / 60));
   root.dataset.state = snapshot.status === "unavailable" ? "unavailable" : "ready";
-  label.textContent = `${snapshot.signals.filter(s=>s.source==="google_sheets").length} connected models · Sheets sync every ${cadence} min`;
+  label.textContent = `${snapshot.signals.filter(s=>s.source==="google_sheets").length} models · Sheets sync every ${cadence} min`;
 }
 
 async function refreshSignalSnapshot(): Promise<void> {

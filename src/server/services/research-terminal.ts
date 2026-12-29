@@ -1,3 +1,4 @@
+import { dailySniper } from "../../shared/sniper.js";
 import type {
   AuthSession,
   BitcoinValuationDashboard,
@@ -53,9 +54,9 @@ function modelContext(modelId: string): { asset: string; timeframe: string } {
     sniper1d: { asset: "Total crypto market", timeframe: "1D" },
     mtpi: { asset: "Total crypto market", timeframe: "Medium-term" },
     liquiditytpi: { asset: "Global liquidity", timeframe: "Multi-horizon" },
-    btc6d: { asset: "Bitcoin", timeframe: "6D" },
-    eth6d: { asset: "Ethereum", timeframe: "6D" },
-    ndx6d: { asset: "Nasdaq-100", timeframe: "6D" },
+    btc6d: { asset: "Bitcoin", timeframe: "Long-term · 6D" },
+    eth6d: { asset: "Ethereum", timeframe: "Long-term · 6D" },
+    ndx6d: { asset: "Nasdaq-100", timeframe: "Long-term · 6D" },
     ltpi: { asset: "Bitcoin + total crypto", timeframe: "Long-term" },
     mrpi: { asset: "U.S. 10-year Treasury", timeframe: "1W" }
   };
@@ -127,15 +128,15 @@ export function buildResearchTerminalDashboard(
     strategy(workbook, {
       id: "sniper-v1",
       modelId: "sniper1d",
-      displayName: "Sniper V1",
+      displayName: dailySniper.name,
       version: "V1",
-      emblem: "🐍",
+      emblem: "◎",
       originalSourceLabels: ["Total ES1D", "1D SNIPER V1", "Sniper V1"],
       sourceTabs: ["1D SNIPER V1", "SNIPER V1 Forward Testing"],
       asset: "Total crypto market",
       timeframe: "1D",
       researchStatus: "forward_test",
-      description: "Daily Total ES quantitative trend research with an independently maintained forward-test history.",
+      description: dailySniper.description,
       rulesSummary: "The current composite is read from 1D SNIPER V1. Dated observations are read only from SNIPER V1 Forward Testing; blank future rows are excluded."
     })
   ];

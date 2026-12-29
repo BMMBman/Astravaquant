@@ -7,11 +7,11 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["src/client/**/*.ts"],
+    files: ["src/client/**/*.{ts,js}"],
     languageOptions: { globals: globals.browser }
   },
   {
-    files: ["src/server/**/*.ts", "src/**/*.test.ts", "vite.config.ts"],
+    files: ["src/server/**/*.ts", "src/**/*.test.ts", "scripts/**/*.mjs", "vite.config.ts"],
     languageOptions: { globals: globals.node },
     rules: { "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }] }
   }

@@ -70,11 +70,12 @@ export function createApp({ config, database, portfolioProvider, marketProvider,
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'"],
+          scriptSrc: ["'self'", req => /^\/(?:index(?:\.html)?)?(?:\?|$)/.test(req.url ?? "")
+            ? "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" : "'self'"],
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", "data:", "https:"],
           connectSrc: ["'self'", "https:", "wss:"],
-          frameSrc: ["'self'", "https://charts.checkonchain.com", "https://charts-cdn.checkonchain.com"],
+          frameSrc: ["'self'", "https://charts.checkonchain.com", "https://charts-cdn.checkonchain.com", "https://www.tradingview-widget.com", "https://s.tradingview.com"],
           frameAncestors: ["'none'"],
           objectSrc: ["'none'"],
           upgradeInsecureRequests: config.nodeEnv === "production" ? [] : null
@@ -163,7 +164,8 @@ export function createApp({ config, database, portfolioProvider, marketProvider,
   app.get("/api/workbook", async (_request, response, next) => {
     try {
       const dashboard: WorkbookDashboard = await workbookProvider.getDashboard();
-      setPublicResearchCache(response);
+      if (dashboard.scoreSeries.some(series => !series.points.length)) response.setHeader("Cache-Control", "no-store");
+      else setPublicResearchCache(response);
       response.json(dashboard);
     } catch (error) {
       next(error);

@@ -1,3 +1,4 @@
+import { dailySniper, sniperModel } from "../../shared/sniper.js";
 import { JWT } from "google-auth-library";
 import type {
   ModelSignal,
@@ -46,7 +47,7 @@ const sheetDefinitions: SheetDefinition[] = [
   { name: "ETH 6D", sourceName: "6D ETH SNIPER V1", modelId: "eth6d", scoreLabel: /^SNIPER Composite Score$/i, category: "core_model", description: "Ethereum six-day Sniper V1 model components." },
   { name: "NDX 6D", sourceName: "6D NDX SNIPER V1", modelId: "ndx6d", scoreLabel: /^SNIPER Composite Score$/i, category: "core_model", description: "Nasdaq-100 six-day Sniper V1 model components." },
   { name: "Long-Term Trend", sourceName: "LT", modelId: "ltpi", scoreLabel: /^LTPI Avg Score$/i, category: "core_model", description: "Long-term Bitcoin and total-market trend components." },
-  { name: "Total ES 1D Forward Test", sourceName: "SNIPER V1 Forward Testing", category: "forward_test", description: "Dated Total ES 1D score observations." },
+  { name: "Total ES 1D Forward Test", sourceName: "SNIPER V1 Forward Testing", category: "forward_test", description: "Daily trend scores for total crypto market cap." },
   { name: "MTPI Total Forward Test", sourceName: "MT Forward Testing", category: "forward_test", description: "Dated medium-term trend score observations." },
   { name: "Liquidity Trend Forward Test", sourceName: "Liquidty Forward Testing", category: "forward_test", description: "Dated global-liquidity trend observations." },
   { name: "BTC 6D Forward Test", sourceName: "6D BTC Forward Testing", category: "forward_test", description: "Dated Bitcoin six-day score observations." },
@@ -64,12 +65,12 @@ const sheetDefinitions: SheetDefinition[] = [
 ];
 
 const scoreScopes: Record<string, string> = {
-  sniper1d: "Daily Total ES trend model from the 1D SNIPER V1 system.",
+  sniper1d: dailySniper.description,
   mtpi: "Medium-term total-market trend model.",
   liquiditytpi: "Global liquidity trend composite across rates, the dollar, credit spreads, and central-bank balance sheets.",
-  btc6d: "Bitcoin six-day Sniper V1 trend model.",
-  eth6d: "Ethereum six-day Sniper V1 trend model.",
-  ndx6d: "Nasdaq-100 six-day Sniper V1 trend model.",
+  btc6d: sniperModel("btc6d")!.description,
+  eth6d: sniperModel("eth6d")!.description,
+  ndx6d: sniperModel("ndx6d")!.description,
   ltpi: "Long-term aggregate of total crypto market cap and Bitcoin.",
   mrpi: "Weekly 10-year Treasury pressure model, read as tightening versus easing."
 };
@@ -223,7 +224,7 @@ export function parseScoreSeries(
   rows: SheetRows
 ): WorkbookScoreSeries {
   const label = ({
-    sniper1d: "Total ES 1D",
+    sniper1d: dailySniper.name,
     mtpi: "Medium Term Trend",
     liquiditytpi: "Liquidity Trend TPI",
     btc6d: "BTC 6D Sniper V1",
@@ -543,7 +544,7 @@ export function buildWorkbookDashboard(
     scoreSeries,
     modelResults,
     ratioModels,
-    tabs: tabs.map(tab => ({ ...tab, name: tab.name.replace("MTPI Total", "Medium Term Trend") })),
+    tabs: tabs.map(tab => ({ ...tab, name: tab.name.replace("MTPI Total", "Medium Term Trend").replace("Total ES 1D", dailySniper.name) })),
     warnings
   };
 }
@@ -678,13 +679,13 @@ export class PublicGoogleSheetsWorkbookProvider implements WorkbookProvider {
     private readonly fetcher: typeof fetch = fetch
   ) {}
 
-  private async fetchSheet(name: string, range?: string): Promise<SheetRows> {
+  private async fetchSheet(name: string, range?: string, timeoutMs = 8_000): Promise<SheetRows> {
     try {
       const query = new URLSearchParams({ tqx: "out:csv", headers: "0", sheet: name });
       if (range) query.set("range", range);
       const response = await this.fetcher(
         `https://docs.google.com/spreadsheets/d/${encodeURIComponent(this.spreadsheetId)}/gviz/tq?${query}`,
-        { headers: { Accept: "text/csv" }, signal: AbortSignal.timeout(8_000) }
+        { headers: { Accept: "text/csv" }, signal: AbortSignal.timeout(timeoutMs) }
       );
       if (!response.ok || !response.headers.get("content-type")?.includes("text/csv")) return [];
       return parseCsv(await response.text());
@@ -701,8 +702,17 @@ export class PublicGoogleSheetsWorkbookProvider implements WorkbookProvider {
           return [definition.name, await this.fetchSheet(definition.sourceName ?? definition.name)];
         })
       );
-      const dashboard = buildWorkbookDashboard(new Map(sheetResults), Math.round(this.cacheMs / 1000));
-      this.cache = { expiresAt: Date.now() + this.cacheMs, dashboard };
+      const sheets = new Map(sheetResults);
+      // A failed CSV request can leave the rest of the dashboard usable. Retry
+      // only missing histories after the initial batch, within the UI deadline.
+      await Promise.all(sheetDefinitions.map(async definition => {
+        if (definition.category !== "forward_test" || !definition.sourceName || sheets.get(definition.name)?.length) return;
+        sheets.set(definition.name, await this.fetchSheet(definition.sourceName, undefined, 4_000));
+      }));
+      const dashboard = buildWorkbookDashboard(sheets, Math.round(this.cacheMs / 1000));
+      const incomplete = dashboard.scoreSeries.some(series => !series.points.length);
+      const ttl = incomplete ? Math.min(this.cacheMs, 15_000) : this.cacheMs;
+      this.cache = { expiresAt: Date.now() + ttl, dashboard };
       return dashboard;
     } catch {
       return unavailableWorkbook(
@@ -766,7 +776,7 @@ function unavailableWorkbook(
     refreshSeconds,
     signals,
     scoreSeries: [
-      { id: "sniper1d", label: "Total ES 1D", sourceTab: "SNIPER V1 Forward Testing", status: "unavailable", message, points: [] },
+      { id: "sniper1d", label: dailySniper.name, sourceTab: "SNIPER V1 Forward Testing", status: "unavailable", message, points: [] },
       { id: "mtpi", label: "Medium Term Trend", sourceTab: "MT Forward Testing", status: "unavailable", message, points: [] },
       { id: "liquiditytpi", label: "Liquidity Trend TPI", sourceTab: "Liquidty Forward Testing", status: "unavailable", message, points: [] },
       { id: "btc6d", label: "BTC 6D Sniper V1", sourceTab: "6D BTC Forward Testing", status: "unavailable", message, points: [] },
@@ -776,7 +786,7 @@ function unavailableWorkbook(
     ],
     modelResults: parseModelResults([]),
     ratioModels: [],
-    tabs: sheetDefinitions.map(definition => summarizeTab({...definition, name:definition.name.replace("MTPI Total","Medium Term Trend")}, [])),
+    tabs: sheetDefinitions.map(definition => summarizeTab({...definition, name:definition.name.replace("MTPI Total","Medium Term Trend").replace("Total ES 1D", dailySniper.name)}, [])),
     warnings: [message, "10US Treasury Module is sourced from a separate weekly system workbook."]
   };
 }

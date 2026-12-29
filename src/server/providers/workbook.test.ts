@@ -2,6 +2,20 @@ import { describe, expect, it, vi } from "vitest";
 import { buildWorkbookDashboard, buildWorkbookSignalSnapshot, parseCsv, parseModelResults, parsePublishedRatioFeed, parseRatioModels, parseScoreSeries, PublicGoogleSheetsWorkbookProvider, regimeForScore } from "./workbook.js";
 
 describe("Google workbook normalization", () => {
+  it("retries a missing forward-test history without refetching successful sheets", async () => {
+    const attempts = new Map<string, number>();
+    const provider = new PublicGoogleSheetsWorkbookProvider("test", 300_000, async input => {
+      const name = new URL(String(input)).searchParams.get("sheet")!;
+      attempts.set(name, (attempts.get(name) ?? 0) + 1);
+      if (name === "MT Forward Testing" && attempts.get(name) === 1) return new Response(null, { status: 503 });
+      return new Response("Date,Score\n8/4/2025,0.22\n8/5/2025,0.32", { headers: { "content-type":"text/csv" } });
+    });
+    const dashboard = await provider.getDashboard();
+    expect(dashboard.scoreSeries.find(s => s.id === "mtpi")?.points).toHaveLength(2);
+    expect(attempts.get("MT Forward Testing")).toBe(2);
+    expect(attempts.get("SNIPER V1 Forward Testing")).toBe(1);
+  });
+
   it("reads dated score observations and excludes blanks and formula errors", () => {
     const series = parseScoreSeries("mtpi", "MT Total Forward Testing", [
       ["Date", "MTPI Score"],
@@ -146,7 +160,7 @@ describe("Google workbook normalization", () => {
     expect(dashboard.scoreSeries.find(series => series.id === "mtpi")?.label).toBe("Medium Term Trend");
     expect(dashboard.tabs.some(tab => tab.name.includes("MTPI"))).toBe(false);
     expect(dashboard.signals.find((signal) => signal.id === "sniper1d")).toMatchObject({
-      name: "Total ES 1D",
+      name: "Total Crypto Market Cap 1D Sniper",
       value: -1,
       state: "RISK-OFF",
       regime: "RISK-OFF",
@@ -159,7 +173,7 @@ describe("Google workbook normalization", () => {
       sourceTab: "6D BTC SNIPER V1"
     });
     expect(dashboard.scoreSeries.find((series) => series.id === "sniper1d")).toMatchObject({
-      label: "Total ES 1D",
+      label: "Total Crypto Market Cap 1D Sniper",
       sourceTab: "SNIPER V1 Forward Testing"
     });
     expect(dashboard.scoreSeries.find((series) => series.id === "ndx6d")).toMatchObject({

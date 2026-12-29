@@ -151,7 +151,7 @@ a { color: inherit; text-decoration: none; }
 .rt-strategy-card header, .rt-model-card header, .rt-forward-card header, .rt-connection-card header { display: flex; align-items: start; justify-content: space-between; gap: 14px; }
 .rt-strategy-card h3, .rt-model-card h3, .rt-forward-card h3, .rt-connection-card h3 { margin: 0; font: 500 1.2rem/1.2 var(--rt-serif); }
 .rt-strategy-card p, .rt-model-card p, .rt-forward-card p, .rt-connection-card p { margin: 12px 0 0; color: var(--rt-muted); font-size: .72rem; line-height: 1.6; }
-.rt-strategy-card .rt-emblem { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid rgba(0, 216, 238, .18); background: rgba(0, 216, 238, .035); font-size: 1rem; }
+.rt-sniper { display:inline-block; flex:none; width:1.35em; height:1.35em; vertical-align:-.28em; background:url("./assets/sniper-mark.svg") center/contain no-repeat; filter:drop-shadow(0 0 5px #40ff9e66); }
 .rt-card-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 16px; }
 .rt-card-meta span, .rt-source-chip { display: inline-flex; padding: 5px 7px; border: 1px solid rgba(162, 181, 207, .12); color: #8795a8; background: rgba(255, 255, 255, .015); font: 600 .56rem/1 var(--rt-mono); }
 .rt-card-reading { display: flex; align-items: end; justify-content: space-between; gap: 15px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rt-line); }

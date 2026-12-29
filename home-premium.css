@@ -21,7 +21,51 @@
 .expand-desk { display:grid; place-items:center; width:28px; }
 .replay-credit { font:11px var(--digits); color:#a8b9d1; display:flex; align-items:center; gap:10px; margin:18px 22px 0; text-transform:uppercase; letter-spacing:.08em; }
 .replay-credit span { color:var(--gold); font-size:10px; background:#efac5510; border:1px solid #deae6d42; padding:4px 7px; border-radius:4px; }
-#system-view { flex:1; display:flex; gap:16px; padding:10px 22px 14px; }
+#system-view { flex:1; display:flex; flex-direction:column; min-width:0; padding:10px 22px 14px; }
+.aq-replay [hidden] { display:none !important; }
+#system-view .replay-credit { margin:6px 0 12px; }
+.replay-credit button { margin-left:auto; font:500 13px var(--ui); color:var(--glacier); }
+.replay-frame { flex:1; display:flex; gap:16px; }
+.trend-live { flex:1; display:flex; flex-direction:column; }
+.trend-heading,.trend-labels,.trend-links,.risk-dates { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.trend-heading { padding-block:6px 14px; }
+.trend-heading h3 { color:var(--ink); margin:0; font:600 clamp(18px,1.55vw,25px)/1.25 var(--ui); letter-spacing:-.035em; }
+.trend-heading span,.risk-dates,[data-trend-strip] { color:var(--steel); font:11px/1.4 var(--digits); }
+[data-trend-now] { text-align:right; font:13px var(--ui); color:var(--steel); }
+[data-trend-now] strong { display:block; font:600 17px/1.4 var(--digits); }
+.risk-negative { color:var(--coral); }
+.risk-positive { color:var(--mint); }
+.trend-live .tradingview-widget-container { min-height:clamp(340px,25vw,435px); flex:1; position:relative; width:100%; }
+.trend-live .tradingview-widget-container__widget { position:absolute; inset:0 0 32px; display:grid; place-items:center; font:13px var(--ui); color:var(--steel); }
+.trend-live .tradingview-widget-copyright { position:absolute; inset:auto 0 3px auto; font:12px/1.6 var(--ui); }
+.trend-live a,.trend-links button { color:var(--glacier); }
+.trend-record { border-top:1px solid var(--edge); padding:12px 0 4px; }
+.trend-labels { font:500 12px var(--ui); gap:16px; }
+.trend-labels a { margin-right:auto; color:var(--ink); font:600 14px var(--ui); }
+.trend-labels span::before { content:""; display:inline-block; width:7px; height:7px; border-radius:2px; background:currentColor; margin-right:6px; }
+[data-trend-strip] { position:relative; margin-top:8px; }
+.risk-days { display:flex; align-items:center; height:20px; gap:2px; }
+.risk-days i { flex:1; height:11px; background:currentColor; opacity:.78; border-radius:1px; }
+.risk-days i.active { height:17px; opacity:1; box-shadow:0 0 7px currentColor; }
+[data-trend-strip] input { position:absolute; margin:0; width:100%; height:24px; cursor:crosshair; top:0; opacity:0; }
+[data-trend-strip]:focus-within .risk-days { outline:1px solid var(--glacier); }
+.risk-dates { margin-top:4px; }
+.risk-dates output { color:#d1e1f6; }
+.trend-links { margin:10px 0 1px; font:500 12px var(--ui); }
+.trend-links button { color:var(--steel); text-decoration:underline; text-underline-offset:3px; }
+.desk-signals [data-home-hero-snapshot]>a { white-space:normal; padding:7px 0; }
+.desk-signals a div+div { white-space:nowrap; }
+@media(max-width:1280px) { .replay-frame { flex-direction:column; } }
+@media(max-width:600px) {
+  .trend-heading { align-items:flex-start; }
+  .trend-heading span { font-size:10px; display:block; margin-top:4px; }
+  [data-trend-now] strong { white-space:nowrap; font-size:13px; }
+  .risk-days { gap:1px; }
+  .risk-dates { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+  .risk-dates span:last-child { text-align:right; }
+  .risk-dates output { grid-area:2/1/3/-1; text-align:center; }
+  .trend-labels { gap:10px; }
+}
 .graph { flex:1; min-width:0; display:flex; flex-direction:column; }
 .graph-head { margin-bottom:16px; }
 .graph-head h3 { font:600 22px/1.25 var(--ui); letter-spacing:-.035em; margin:0; }
@@ -81,7 +125,7 @@
 @media(max-width:1000px) { .desk-grid { grid-template-columns:100%; } .desk-signals [data-home-hero-snapshot] { grid-template-columns:1fr 1fr; gap:0 24px; } .desk-links { grid-template-columns:1fr 1fr; } }
 @media(max-width:640px) {
   .desk-signals [data-home-hero-snapshot] { grid-template-columns:1fr; }
-  .system-tabs button { font-size:12px; min-height:48px; }
+  .aq-replay .system-tabs button { font:500 12px/1.25 var(--ui); min-height:48px; }
   .system-tabs { gap:10px; }
   .aq-replay .signal { font-size:8px; padding:1px 3px; }
   #system-view { padding:10px 12px; }

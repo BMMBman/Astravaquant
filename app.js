@@ -10,9 +10,9 @@ if (command) {
   document.body.append(dialog);
   const entries = [
     ...Array.from(document.querySelectorAll(".desk-header a:not(.desk-brand)"), a => [a.textContent,a.href]),
-    ["Medium Term Trend","models.html?model=medium-term-trend"], ["Total ES 1D Sniper","models.html?model=sniper1d"],
-    ["Bitcoin · BTC 6D Sniper","models.html?model=btc6d"], ["Ethereum · ETH 6D Sniper","models.html?model=eth6d"],
-    ["Nasdaq 100 · NDX 6D Sniper","models.html?model=ndx6d"], ["Long-Term Trend","models.html?model=ltpi"],
+    ["Medium Term Trend","models.html?model=medium-term-trend"], ["Total Crypto Market Cap 1D Sniper · Daily trend","models.html?model=sniper1d"],
+    ["Bitcoin · BTC 6D Sniper · Long-term trend","models.html?model=btc6d"], ["Ethereum · ETH 6D Sniper · Long-term trend","models.html?model=eth6d"],
+    ["Nasdaq 100 · NDX 6D Sniper · Long-term trend","models.html?model=ndx6d"], ["Long-Term Trend","models.html?model=ltpi"],
     ["Liquidity Trend","models.html?model=liquiditytpi"], ["Treasury rates","models.html?model=mrpi"],
     ["Optimal Asset Selection","models.html#rotation"], ["Checkonchain charts","onchain.html#library"],
     ["Methodology","methodology.html"], ["Research archive","archive.html"], ["About","about.html"]
@@ -25,6 +25,7 @@ if (command) {
       if (!field.value.trim().toLowerCase().split(/\s+/).every(word => title.toLowerCase().includes(word))) continue;
       const link = document.createElement("a");
       link.textContent = title;
+      if (title.includes("Sniper")) link.classList.add("sniper-name");
       link.href = url;
       link.onclick = () => dialog.close();
       results.append(link);

@@ -12,6 +12,29 @@ const researchSets = [
 // The axes and signal annotations are separate so they stay sharp on small screens.
 (() => {
   const view = document.getElementById('system-view');
+  const chart = view.querySelector('.replay-frame');
+  const daily = view.querySelector('.trend-live');
+  const credit = view.querySelector('.replay-credit');
+  const player = document.querySelector('.desk-player');
+  const back = view.querySelector('[data-return-live]');
+  function mountMarket() {
+    const container = daily.querySelector('.tradingview-widget-container');
+    if (container.querySelector('script,iframe')) return;
+    const script = document.createElement('script');
+    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+    script.async = true;
+    script.textContent = JSON.stringify({
+      autosize:true, symbol:'CRYPTOCAP:TOTALES', interval:'D', timezone:'Etc/UTC',
+      theme:'dark', style:'1', locale:'en', backgroundColor:'#0e1623', gridColor:'rgba(120,160,210,0.08)',
+      allow_symbol_change:false, hide_side_toolbar:true, hide_top_toolbar:true,
+      hide_volume:true, withdateranges:true, save_image:false
+    });
+    script.onerror = () => {
+      container.querySelector('.tradingview-widget-container__widget').textContent = 'Chart unavailable. Open TOTALES on TradingView below.';
+      script.remove();
+    };
+    container.append(script);
+  }
   const tabs = [...document.querySelectorAll('.system-tabs button')];
   const scrub = document.getElementById('scrub-chart');
   const play = document.getElementById('play-chart');
@@ -45,7 +68,7 @@ const researchSets = [
       long = !long;
       if (y) tags += '<span class="signal ' + (long ? 'aqua' : 'amber') +
         '" style="left:' + x/width*100 + '%;top:' + (y-top)/(bottom-top)*100 +
-        '%">' + (long ? 'Long' : 'Cash') + '</span>';
+        '%">' + (long ? 'Risk-on' : 'Risk-off') + '</span>';
     }
     const ink = ['','','',''];
     for(const [x,a,b,u,v,c] of sticks) {
@@ -72,7 +95,7 @@ const researchSets = [
     const title = value ? 'Bitcoin / U.S. dollar' : 'Crypto market cap';
     const symbol = value ? 'BTCUSD &nbsp; / &nbsp; 6D' : 'Excluding stablecoins &nbsp; / &nbsp; 1D';
     const caption = value ? 'Compare Bitcoin’s price with its valuation score. The dotted line moves through four bands, from the highest valuations to the lowest.' :
-      'The shaded channel tracks shifts in market direction. Teal marks periods of exposure. Amber marks periods in cash.';
+      'Compound Capital historical reference. Teal marks risk-on periods and amber marks risk-off periods.';
     const link = value ? 'valuation.html' : 'models.html?model=sniper1d';
     return '<div class="graph"><div class="graph-head"><div><h3>'+title+'</h3><span>'+symbol+
       '</span></div><b>'+(value?'$46,514':'$1.37T')+'</b></div><div class="tracks">' +
@@ -144,13 +167,23 @@ const researchSets = [
     }
     frame = requestAnimationFrame(advance);
   }
-  function choose(i, animate) {
+  function choose(i, animate, reference = false) {
     tabs.forEach((tab,j) => {
       tab.setAttribute('aria-selected',i===j);
       tab.tabIndex = i===j ? 0 : -1;
     });
     view.setAttribute('aria-labelledby',tabs[i].id);
-    view.innerHTML = i===2 ? selectionView() : priceView(i===1);
+    const live = i === 0 && !reference;
+    daily.hidden = !live;
+    chart.hidden = credit.hidden = player.hidden = live;
+    back.hidden = !reference;
+    if (live) {
+      cancelAnimationFrame(frame);
+      running = false;
+      mountMarket();
+      return;
+    }
+    chart.innerHTML = i===2 ? selectionView() : priceView(i===1);
     tracks = view.querySelector('.tracks');
     // Keep the rest of the chart faintly visible while the replay advances.
     tracks.querySelectorAll('.drawing svg').forEach(original => {
@@ -180,7 +213,9 @@ const researchSets = [
   });
   scrub.addEventListener('input',()=>{move(scrub.value/1000);playback(false);});
   play.addEventListener('click',()=>playback(!running));
-  motion.addEventListener('change',()=>{move(1);playback(false);});
+  motion.addEventListener('change',()=>{if (!chart.hidden) {move(1);playback(false);}});
+  view.querySelector('[data-reference]').onclick = () => { choose(0,true,true); back.focus(); };
+  back.onclick = () => { choose(0,false); tabs[0].focus(); };
   choose(location.hash === '#selection' ? 2 : location.hash === '#value' ? 1 : 0,false);
   document.querySelector('[data-expand-chart]').addEventListener('click', () => {
     const frame = document.querySelector('.aq-replay');

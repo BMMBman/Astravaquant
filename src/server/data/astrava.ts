@@ -1,3 +1,4 @@
+import { dailySniper, sniperModel } from "../../shared/sniper.js";
 import type { ModelSignal, PersonalizedResearch } from "../../shared/contracts.js";
 
 const broadCryptoSymbols = ["BTC", "WBTC", "ETH", "WETH", "HYPE", "LINK", "SOL", "SUI"];
@@ -5,10 +6,10 @@ const broadCryptoSymbols = ["BTC", "WBTC", "ETH", "WETH", "HYPE", "LINK", "SOL",
 export const currentSignals: ModelSignal[] = [
   {
     id: "sniper1d",
-    name: "Total ES 1D",
+    name: dailySniper.name,
     value: -1,
     state: "SHORT",
-    scope: "Daily Total ES trend model from the 1D SNIPER V1 system.",
+    scope: dailySniper.description,
     relevantSymbols: broadCryptoSymbols
   },
   {
@@ -32,7 +33,7 @@ export const currentSignals: ModelSignal[] = [
     name: "BTC 6D Sniper V1",
     value: -1,
     state: "SHORT",
-    scope: "Bitcoin six-day Sniper V1 trend model.",
+    scope: sniperModel("btc6d")!.description,
     relevantSymbols: ["BTC", "WBTC"]
   },
   {
@@ -40,7 +41,7 @@ export const currentSignals: ModelSignal[] = [
     name: "ETH 6D Sniper V1",
     value: -1,
     state: "SHORT",
-    scope: "Ethereum six-day Sniper V1 trend model.",
+    scope: sniperModel("eth6d")!.description,
     relevantSymbols: ["ETH", "WETH"]
   },
   {
@@ -48,7 +49,7 @@ export const currentSignals: ModelSignal[] = [
     name: "NDX 6D Sniper V1",
     value: -1,
     state: "SHORT",
-    scope: "Nasdaq-100 six-day Sniper V1 trend model.",
+    scope: sniperModel("ndx6d")!.description,
     relevantSymbols: []
   },
   {
@@ -72,14 +73,14 @@ export const researchLibrary: Omit<PersonalizedResearch, "relevance">[] = [
   {
     id: "crypto-medium-term",
     title: "Medium-Term Crypto Participation",
-    summary: "The Total ES 1D and Medium Term Trend systems separate daily tactical and medium-term total-market regimes.",
+    summary: "Compare the daily 1D Sniper signal for total crypto market cap with Medium Term Trend.",
     href: "research-crypto-participation.html",
     symbols: broadCryptoSymbols
   },
   {
     id: "crypto-long-term",
     title: "Weekly Crypto Structure",
-    summary: "The BTC 6D and Long-Term Trend systems separate Bitcoin tactical structure from the longer-horizon regime.",
+    summary: "Compare the long-term Bitcoin signal from BTC 6D Sniper with the broader Long-Term Trend model.",
     href: "research-weekly-structure.html",
     symbols: broadCryptoSymbols
   },

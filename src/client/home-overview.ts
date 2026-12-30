@@ -1,3 +1,4 @@
+import { drawSniperHistory } from "./sniper-chart.js";
 import { dailySniper, isNewSniper, sniperModel } from "../shared/sniper.js";
 import { publicModel } from "./model-links.js";
 import { drawSeries } from "./series-chart.js";
@@ -66,10 +67,10 @@ function monitor(workbook: WorkbookDashboard | null): string {
 
 function renderDailyTrend(workbook: WorkbookDashboard | null): void {
   const current = document.querySelector<HTMLElement>("[data-trend-now]")!;
-  const strip = document.querySelector<HTMLElement>("[data-trend-strip]")!;
+  const history = document.querySelector<HTMLElement>("[data-daily-history]")!;
   const published = workbook?.signals.find(s => s.id === "sniper1d" && s.source === "google_sheets");
-  const points = workbook?.scoreSeries.find(s => s.id === "sniper1d")?.points ?? [];
-  const latest = points.at(-1);
+  const series = workbook?.scoreSeries.find(s => s.id === "sniper1d");
+  const latest = series?.points.at(-1);
   const value = published?.value ?? latest?.score;
   const label = (score: number) => score >= 0 ? "Risk-on" : "Risk-off";
   const risk = (score: number) => score >= 0 ? "risk-positive" : "risk-negative";
@@ -77,39 +78,10 @@ function renderDailyTrend(workbook: WorkbookDashboard | null): void {
   current.innerHTML = value === undefined ? "Signal unavailable" :
     `<strong class="${risk(value)}">${label(value)} · ${formatScore(value)}</strong>
     <span>${published ? "1D Sniper" : "Last record"} · ${formatDate(stamp)}</span>`;
-  if (!latest) {
-    delete strip.dataset.record;
-    strip.textContent = "Dated signal history is unavailable.";
-    return;
-  }
-  const recent = points.slice(-90);
-  const record = JSON.stringify(recent);
-  if (strip.dataset.record === record) return;
-  strip.dataset.record = record;
-  const end = recent.length - 1;
-  strip.innerHTML = `<div class="risk-days" aria-hidden="true">${recent.map(p => `<i class="${risk(p.score)}"></i>`).join("")}</div>
-    <input type="range" aria-label="Daily Sniper observations" min="0" max="${end}" value="${end}" />
-    <div class="risk-dates"><span>${formatDate(recent[0]!.date)}</span><output></output><span>${formatDate(latest.date)}</span></div>`;
-  const input = strip.querySelector("input")!;
-  const output = strip.querySelector("output")!;
-  const cells = strip.querySelectorAll("i");
-  const inspect = (index: number) => {
-    const point = recent[index]!;
-    const description = `${formatDate(point.date)} · ${label(point.score)} · ${formatScore(point.score)}`;
-    input.value = String(index);
-    input.setAttribute("aria-valuetext",description);
-    output.textContent = description;
-    strip.querySelector(".active")?.classList.remove("active");
-    cells[index]!.classList.add("active");
-  };
-  input.oninput = () => inspect(input.valueAsNumber);
-  input.onpointermove = event => {
-    if (event.pointerType !== "mouse") return;
-    const box = input.getBoundingClientRect();
-    inspect(Math.min(end,Math.max(0,Math.floor((event.clientX-box.left)/box.width*recent.length))));
-  };
-  input.onpointerleave = () => { if (document.activeElement !== input) inspect(end); };
-  inspect(end);
+  const record = JSON.stringify(series ?? null);
+  if (history.dataset.record === record) return;
+  history.dataset.record = record;
+  drawSniperHistory(history,series);
 }
 
 function renderChart(root:HTMLElement,series:WorkbookScoreSeries):void {

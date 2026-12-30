@@ -110,7 +110,16 @@ export interface WorkbookScorePoint {
   score: number;
 }
 
+export interface MarketCapBar {
+  date: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+}
+
 export interface WorkbookScoreSeries {
+  totales?: MarketCapBar[];
   id: "sniper1d" | "mtpi" | "liquiditytpi" | "btc6d" | "eth6d" | "ndx6d" | "ltpi" | "mrpi";
   label: string;
   sourceTab: string;

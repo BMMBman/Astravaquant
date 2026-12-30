@@ -51,18 +51,24 @@
                   <div><h3>Crypto market cap</h3><span>TOTALES · Excluding stablecoins · 1D</span></div>
                   <div data-trend-now aria-live="polite">Loading 1D Sniper…</div>
                 </header>
-                <div class="tradingview-widget-container">
+                <div class="trend-controls">
+                  <div role="group" aria-label="TOTALES chart view">
+                    <button type="button" data-mode="history" aria-pressed="true">Sniper history</button>
+                    <button type="button" data-mode="live" aria-pressed="false">Live TOTALES</button>
+                  </div>
+                  <div role="group" data-windows aria-label="History range">
+                    <button type="button" data-days="30" aria-pressed="false">30D</button>
+                    <button type="button" data-days="60" aria-pressed="false">60D</button>
+                    <button type="button" data-days="90" aria-pressed="true">90D</button>
+                    <button type="button" data-days="0" aria-pressed="false">All</button>
+                  </div>
+                </div>
+                <div class="tradingview-widget-container" hidden>
                   <div class="tradingview-widget-container__widget"></div>
                   <div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/symbols/TOTALES/" target="_blank" rel="noopener noreferrer">TOTALES on TradingView ↗</a></div>
                 </div>
-                <div class="trend-record">
-                  <div class="trend-labels">
-                    <a class="sniper-name" href="models.html?model=sniper1d">1D Sniper ↗</a>
-                    <span class="risk-positive">Risk-on</span><span class="risk-negative">Risk-off</span>
-                  </div>
-                  <div data-trend-strip></div>
-                </div>
-                <div class="trend-links"><button data-reference>Historical replay</button><a href="backtesting.html?model=sniper1d">Run backtest ↗</a></div>
+                <div class="trend-record" data-daily-history>Loading dated signals…</div>
+                <div class="trend-links"><a class="sniper-name" href="models.html?model=sniper1d">1D Sniper ↗</a><button data-reference>Historical replay</button><a href="backtesting.html?model=sniper1d">Run backtest ↗</a></div>
               </div>
               <div class="replay-credit" hidden>Compound Capital <span>Historical replay</span><button data-return-live>Return to TOTALES ↗</button></div>
               <div class="replay-frame" hidden></div>

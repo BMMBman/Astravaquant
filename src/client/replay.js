@@ -17,6 +17,15 @@ const researchSets = [
   const credit = view.querySelector('.replay-credit');
   const player = document.querySelector('.desk-player');
   const back = view.querySelector('[data-return-live]');
+  const market = daily.querySelector('.tradingview-widget-container');
+  const modes = daily.querySelectorAll('[data-mode]');
+  modes.forEach(button => button.addEventListener('click', () => {
+    const live = button.dataset.mode === 'live';
+    market.hidden = !live;
+    daily.querySelector('[data-daily-history]').hidden = daily.querySelector('[data-windows]').hidden = live;
+    modes.forEach(item => item.setAttribute('aria-pressed',String(item === button)));
+    if (live) mountMarket();
+  }));
   function mountMarket() {
     const container = daily.querySelector('.tradingview-widget-container');
     if (container.querySelector('script,iframe')) return;
@@ -180,7 +189,7 @@ const researchSets = [
     if (live) {
       cancelAnimationFrame(frame);
       running = false;
-      mountMarket();
+      if (!market.hidden) mountMarket();
       return;
     }
     chart.innerHTML = i===2 ? selectionView() : priceView(i===1);

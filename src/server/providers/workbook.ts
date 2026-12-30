@@ -250,12 +250,24 @@ export function parseScoreSeries(
   const scoreIndex = headerIndex >= 0
     ? anchor.findIndex((cell) => /(?:tpi|model)?\s*score/i.test(cell))
     : anchor.findIndex((cell, index) => index !== dateIndex && finiteScore(cell) !== null);
+  // Only explicitly labelled TOTALES values in USD can replace the historical chart trace.
+  const columns = ["open","high","low","close"].map(field =>
+    anchor.findIndex(cell => cell.trim().toLowerCase() === "totales " + field));
+  const readCandles = id === "sniper1d" && headerIndex >= 0 && columns.every(i => i >= 0);
+  const totales: NonNullable<WorkbookScoreSeries["totales"]> = [];
   const byDate = new Map<string, number>();
   const dataStart = headerIndex >= 0 ? headerIndex + 1 : inferredIndex;
   for (const row of rows.slice(dataStart)) {
     const date = normalizedDate(row[dateIndex] ?? "");
     const score = finiteScore(row[scoreIndex] ?? "");
-    if (date && score !== null) byDate.set(date, score);
+    if (!date) continue;
+    if (score !== null) byDate.set(date, score);
+    if (readCandles) {
+      const [open,high,low,close] = columns.map(i => numericCell((row[i] ?? "").replace(/^\$/, "")));
+      if (open && high && low && close && low > 0 && low <= Math.min(open,close) && Math.max(open,close) <= high) {
+        totales.push({date,open,high,low,close});
+      }
+    }
   }
 
   const points: WorkbookScorePoint[] = [...byDate.entries()]
@@ -265,6 +277,7 @@ export function parseScoreSeries(
     id,
     label,
     sourceTab,
+    ...(totales.length ? {totales} : {}),
     status: points.length > 1 ? "ready" : "unavailable",
     message: points.length > 1 ? null : "The sheet does not yet contain enough dated score observations.",
     points

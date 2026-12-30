@@ -1,3 +1,4 @@
+import { loadPrices } from "./comparison-prices.js";
 import { isNewSniper, sniperModel } from "../shared/sniper.js";
 import { publicModel, requestedModel } from "./model-links.js";
 import { comparison, formatCapital, parseCapital, STARTING_CAPITAL, simulate, type SimulationRow } from "../shared/simulation.js";
@@ -241,13 +242,6 @@ function renderCoverage(dashboard: WorkbookDashboard): void {
     </article>
   `).join("");
 
-  const ratioRoot = document.querySelector<HTMLElement>("[data-ratio-models]");
-  if (ratioRoot) {
-    ratioRoot.innerHTML = dashboard.ratioModels.length
-      ? dashboard.ratioModels.map((model) => `<div><span>${escapeHtml(model.label)}</span><strong>${formatScore(model.score)}</strong><b>${escapeHtml(model.state)}</b><small>${escapeHtml(model.sourceTab)}</small></div>`).join("")
-      : '<p class="backtest-empty-copy">Relative-strength summaries will appear when the research workbook feed is connected.</p>';
-  }
-
   const warningRoot = document.querySelector<HTMLElement>("[data-workbook-warnings]");
   if (warningRoot) warningRoot.innerHTML = dashboard.warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join("");
 }
@@ -309,18 +303,6 @@ function renderSeries(
   }
 }
 
-async function loadPrices(): Promise<MarketDashboard | null> {
-  const load = (path: string) => apiRequest<MarketDashboard>(path, {signal:AbortSignal.timeout(14000)}).catch(()=>null);
-  const daily = await load("/api/backtest-prices");
-  if (daily?.status === "ready") return daily;
-  const fallback = await load("/api/markets");
-  if (!daily) return fallback;
-  // Never splice prices from two different sources into the same simulation.
-  for (const metric of fallback?.metrics ?? []) {
-    if (!daily.metrics.some(m=>m.id===metric.id)) daily.metrics.push(metric);
-  }
-  return daily;
-}
 
 export async function bootBacktesting(): Promise<void> {
   const state = document.querySelector<HTMLElement>("[data-backtest-status]");
@@ -357,6 +339,11 @@ export async function bootBacktesting(): Promise<void> {
     expand.title = title;
     expand.setAttribute("aria-label",title);
   });
+  const model = requestedModel();
+  if (model==="selection-crypto" || model==="selection-equities") {
+    const { bootSelectionTest } = await import("./selection-backtest.js");
+    return bootSelectionTest(model==="selection-crypto"?"crypto":"equities",priceTask,plot);
+  }
   const choosePane = (name:string) => {
     document.querySelectorAll<HTMLElement>("[data-panel]").forEach(panel=>panel.hidden=panel.dataset.panel!==name);
     document.querySelectorAll<HTMLElement>("[data-pane]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.pane===name)));
@@ -406,7 +393,7 @@ export async function bootBacktesting(): Promise<void> {
     const label = model ? model.name + " · " + model.horizon : candidate.label;
     const recent = isNewSniper(candidate.id, candidate.points[0]?.date);
     return `<option value="${escapeHtml(candidate.id)}">${escapeHtml(label)}${recent ? " · New" : ""}</option>`;
-  }).join("");
+  }).join("") + '<optgroup label="Optimal asset selection"><option value="selection-crypto">Optimal · Crypto</option><option value="selection-equities">Optimal · Equities</option></optgroup>';
   const mediumTermTrend = series.find((candidate) => candidate.id === "mtpi" && candidate.status === "ready");
   const valuation = series.find((candidate) => candidate.id === "bitcoin-valuation" && candidate.points.length > 0);
   const requested = requestedModel();
@@ -518,6 +505,10 @@ export async function bootBacktesting(): Promise<void> {
   };
   asset.onchange = cost.oninput = () => rerender();
   seriesSelect.addEventListener("change", () => {
+    if (seriesSelect.value.startsWith("selection-")) {
+      location.assign("backtesting.html?model="+seriesSelect.value);
+      return;
+    }
     matchAsset();
     history.replaceState(null,"","?model="+publicModel(seriesSelect.value));
     syncControls();

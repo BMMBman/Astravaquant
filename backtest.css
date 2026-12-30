@@ -161,3 +161,6 @@
  .lab-tabs { padding-inline:8px; }
  .lab .lab-tabs button { font-size:11px; }
 }
+.lab-cursor b:empty { display:none; }
+.lab a[data-switch-lab] { color:var(--blue); font:600 13px var(--ui); }
+.lab a[data-switch-lab]:hover { text-decoration:underline; }

@@ -23,15 +23,16 @@ function scale(min: number, max: number, view: CurveView, capital: number) {
   const multiple = [1,2,2.5,5,10].find(n=>unit*n >= rough)!;
   const step = multiple * unit;
   const precision = Math.max(0, (multiple === 2.5 ? 1 : multiple === 10 ? -1 : 0) - exponent);
-  const bottom = Math.floor(low/step);
+  const bottom = view==="equity" && min>=0 ? Math.max(0,Math.floor(low/step)) : Math.floor(low/step);
   const top = Math.ceil(high/step);
   return { base, precision, min:bottom*step, max:top*step,
     ticks: Array.from({length:top-bottom+1},(_,i)=>(bottom+i)*step) };
 }
 
 // Keep both curves on the same linear scale, including the pre-cost baseline.
+type PlotRow = Pick<SimulationRow,"date"|"equity"|"benchmark"|"drawdown"|"benchmarkDrawdown"> & Partial<Pick<SimulationRow,"action"|"invested">>;
 export function createEquityChart(root: HTMLElement) {
-  let rows: SimulationRow[] = [];
+  let rows: PlotRow[] = [];
   let capital = STARTING_CAPITAL;
   let view: CurveView = "equity";
   let selected = 0;
@@ -73,7 +74,7 @@ export function createEquityChart(root: HTMLElement) {
       <path d="M${left} ${y(value)}H${right}" stroke="#223145"/>
       <text x="${right+8}" y="${y(value)+4}">${fmt(value)}</text>`).join("");
     let strip = "", from = 0;
-    for (let i=1;i<=last;i++) {
+    for (let i=1;rows[0]!.invested!==undefined && i<=last;i++) {
       if (i!==last && rows[i]!.invested === rows[from]!.invested) continue;
       strip += `<rect x="${x(from)}" y="${bottom+15}" width="${x(i)-x(from)}" height="7" rx="1" fill="${rows[from]!.invested?"#45d5bc":"#41536d"}"/>`;
       from = i;
@@ -84,14 +85,14 @@ export function createEquityChart(root: HTMLElement) {
         ${grid}
         <path d="${line} L${right} ${bottom} H${left}Z" fill="url(#equity-fill)"/>
         <path stroke="#8ea1bc" opacity=".8" stroke-dasharray="4 5" d="M${left} ${y(limits.base)}H${right}"/>
-        <path class="curve market" d="${path(market)}"/>
-        <path class="curve strategy" d="${line}"/>
+        <path class="curve market" fill="none" stroke="#ffb35c" stroke-width="1.8" stroke-linejoin="round" d="${path(market)}"/>
+        <path class="curve strategy" fill="none" stroke="#83baff" stroke-width="2.1" stroke-linejoin="round" d="${line}"/>
         ${strip}${dates}
         <line stroke="#b0bdd1" opacity=".85" stroke-dasharray="3 4" y1="${top}" y2="${bottom+24}"/>
         <circle fill="#ffb35c" r="5" stroke="#101928" stroke-width="2"/>
         <circle fill="#83baff" r="5" stroke="#101928" stroke-width="2"/>
       </svg>
-      <div class="position-key"><span>Invested</span><span>Cash</span><span>Starting ${view==="equity"?"balance $"+formatCapital(capital):"level 0%"}</span></div>`;
+      <div class="position-key">${strip?"<span>Invested</span><span>Cash</span>":""}<span>Starting ${view==="equity"?"balance $"+formatCapital(capital):"level 0%"}</span></div>`;
     const svg = root.querySelector("svg")!;
     const guide = svg.querySelector("line")!;
     const dots = svg.querySelectorAll("circle");
@@ -99,11 +100,11 @@ export function createEquityChart(root: HTMLElement) {
     function inspect(index:number) {
       selected = Math.max(0, Math.min(last,index));
       const row = rows[selected]!;
-      const state = row.action === "Hold" ? row.invested ? "Invested" : "Cash" : row.action;
+      const state = row.action === "Hold" ? row.invested ? "Invested" : "Cash" : row.action ?? "";
       const labels = [row.date, "Strategy "+readValue(strategy[selected]!), "Hold "+readValue(market[selected]!), state];
       labels.forEach((label,i)=>{ readout.children[i]!.textContent = label; });
       svg.setAttribute("aria-valuenow", String(selected));
-      svg.setAttribute("aria-valuetext",labels.join(", "));
+      svg.setAttribute("aria-valuetext",labels.filter(Boolean).join(", "));
       const px = String(x(selected));
       guide.setAttribute("x1",px);
       guide.setAttribute("x2",px);
@@ -131,7 +132,7 @@ export function createEquityChart(root: HTMLElement) {
   }
   new ResizeObserver(()=>{if (root.clientWidth !== previousWidth) render();}).observe(root);
   document.addEventListener("fullscreenchange",render);
-  return (next:SimulationRow[], mode:CurveView, startingAmount:number) => {
+  return (next:PlotRow[], mode:CurveView, startingAmount:number) => {
     capital = startingAmount;
     rows = next;
     view = mode;

@@ -63,31 +63,14 @@
         <div class="shell shell-wide">
           <div class="aq-section-head reveal">
             <div>
-              <p class="aq-section-label">Relative Strength</p>
+              <p class="aq-section-label">Crypto and equities</p>
               <h2>Optimal Asset Selection</h2>
             </div>
             <div>
-              <p class="aq-section-note">Pick an asset to inspect only its live relative-strength relationships.</p>
-              <p class="aq-section-note" data-rotation-refresh aria-live="polite">Synchronizing the RSPS publication feed.</p>
+              <a href="backtesting.html?model=selection-crypto">View selection backtest ↗</a>
             </div>
           </div>
-          <div class="desk-box pair-matrix" data-pair-matrix></div>
-          <div class="aq-smps-toolbar reveal">
-            <div>
-              <p class="aq-section-label">Select A Crypto Asset</p>
-              <div class="aq-smps-picker" data-smps-asset-picker aria-label="Select a crypto asset">
-                <span>Loading available assets</span>
-              </div>
-            </div>
-            <div class="aq-smps-leader" data-rotation-leader aria-live="polite">
-              <span>Selected asset</span>
-              <strong>Waiting for Optimal Asset Selection feed</strong>
-            </div>
-          </div>
-          <div class="aq-grid aq-ratio-catalog aq-smps-results" data-rotation-board>
-            <p class="aq-disclosure aq-ratio-unavailable">Loading asset-specific strength relationships.</p>
-          </div>
-          <p class="aq-disclosure aq-spacer-top">Each score compares the row asset with the column asset. A score above +0.25 counts as a win. Missing pairs are excluded. The complete workbook coverage and dated diagnostics are on the <a href="backtesting.html">Backtesting</a> page.</p>
+          <div data-current-selection></div>
         </div>
       </section>
 

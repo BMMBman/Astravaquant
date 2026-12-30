@@ -125,3 +125,6 @@ async function boot(): Promise<void> {
 }
 
 void boot();
+
+const selection = document.querySelector<HTMLElement>("[data-current-selection]");
+if (selection) void import("./selection.js").then(({bootSelection})=>bootSelection(selection));

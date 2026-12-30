@@ -1,0 +1,31 @@
+[data-current-selection] { min-width:0; font:13px var(--ui,system-ui); color:#dce9f9; width:100%; }
+.allocation-bar,.allocation-title,.allocation-foot { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:9px; padding:10px 0; }
+.allocation-bar [role=group] { display:flex; gap:3px; background:#09121e; border:1px solid #253750; padding:3px; border-radius:8px; }
+.allocation-bar button { background:transparent; cursor:pointer; border:0; font:600 13px system-ui; color:#92abc6; border-radius:5px; padding:7px 15px; }
+.allocation-bar [aria-pressed=true] { color:#e8f3ff; background:#223a57; }
+.allocation-title { padding:12px 0 16px; }
+.allocation-title h3 { color:#53e2c0; margin:3px 0 0; font:650 25px system-ui; }
+.allocation-title>b { font:600 24px var(--digits,monospace); }
+.allocation-title span,.allocation-foot,[data-current-selection] small { color:#9bafc8; font:12px/1.45 var(--digits,monospace); }
+.allocation-grid { overflow:auto; }
+.allocation-grid table { width:100%; border-spacing:3px; border-collapse:separate; font:600 13px var(--digits,monospace); }
+.allocation-grid :is(td,th) { white-space:nowrap; text-align:center; padding:9px 5px; border-radius:4px; background:#172437; }
+.allocation-grid th:first-child { text-align:left; position:sticky; left:0; padding-left:10px; }
+.allocation-grid th span,.allocation-grid thead th { font-size:11px; color:#98afc9; }
+.allocation-grid th span { margin-right:7px; }
+.allocation-grid [data-result="1"] { color:#4be7bf; background:#103634; }
+.allocation-grid [data-result="0"] { color:#ff8d8d; background:#312430; }
+.allocation-grid [data-result="-"] { color:#69819c; }
+.allocation-grid td:last-child b { display:block; padding-bottom:4px; background:linear-gradient(#75baff,#75baff) left bottom / var(--wins) 2px no-repeat; }
+.allocation-foot a { color:#90ccff; font:600 13px system-ui; }
+#rotation [data-current-selection] { background:#101a28; padding:16px; border-radius:12px; }
+@media(max-width:700px){.allocation-grid table {font-size:11px; border-spacing:2px;}.allocation-grid :is(td,th) {padding:8px 5px;}.allocation-grid thead th {font-size:10px;}}
+.allocation-summary,.allocation-chart .lab-cursor { display:flex; gap:8px 24px; flex-wrap:wrap; align-items:center; margin:16px 0; font:12px/1.5 var(--digits,monospace); color:#acbed4; }
+.allocation-summary b { display:block; font-size:20px; }
+.allocation-summary small { margin-left:auto; }
+.allocation-summary b,.allocation-chart .lab-cursor span {color:#83baff;}
+.allocation-summary div+div b,.allocation-chart .lab-cursor span+span {color:#ffb35c;}
+.allocation-chart svg {display:block; width:100%;cursor:crosshair;touch-action:pan-y;}
+.allocation-chart text {fill:#9eafc6;font:11px var(--digits,monospace);}
+.allocation-chart .position-key {color:#acbed4;font-size:12px;}
+@media(max-width:640px){.allocation-summary small {margin-left:0;}.allocation-bar button{padding:7px 9px;}}

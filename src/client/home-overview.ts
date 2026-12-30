@@ -1,7 +1,7 @@
 import { drawStrategyHistory } from "./sniper-chart.js";
 import { isNewSniper, sniperModel } from "../shared/sniper.js";
 import { strategyId, strategyIds, strategies, strategyReading, marketFor, state, tone, type Strategy } from "./home-strategies.js";
-import { renderBitcoin, renderPairs } from "./home-research.js";
+import { renderBitcoin } from "./home-research.js";
 import { publicModel, requestedModel } from "./model-links.js";
 import { drawSeries } from "./series-chart.js";
 import type {
@@ -186,7 +186,7 @@ export async function bootHomeOverview(): Promise<void> {
       if (workbook) renderMonitor();
     });
     const next = await request<WorkbookDashboard>("/api/workbook");
-    renderPairs(next);
+
     if (workbook && (!next || next.status==="unavailable")) return;
     if (workbook && next && next.updatedAt < workbook.updatedAt) next.signals=workbook.signals;
     workbook=next;

@@ -5,7 +5,6 @@ import type {
   MarketMetricId,
   WorkbookDashboard,
   WorkbookModelSignal,
-  WorkbookRatioModel,
   WorkbookSignalSnapshot
 } from "../shared/contracts.js";
 import { apiRequest } from "./api.js";
@@ -167,120 +166,6 @@ function updatePublication(dashboard: WorkbookDashboard): void {
   });
 }
 
-function rotationTone(model: WorkbookRatioModel): "positive" | "negative" | "neutral" {
-  if (model.score > 0.25) return "positive";
-  if (model.score < -0.25) return "negative";
-  return "neutral";
-}
-
-let selectedSmpsAsset: string | null = null;
-
-function ratioAssets(models: WorkbookRatioModel[]): string[] {
-  return [...new Set(models.flatMap((model) => model.label.split(" / ").map((asset) => asset.trim()).filter(Boolean)))].sort();
-}
-
-function perspective(model: WorkbookRatioModel, asset: string): { score: number; peer: string } | null {
-  const [numerator, denominator] = model.label.split(" / ").map((value) => value.trim());
-  if (!numerator || !denominator) return null;
-  if (asset === numerator) return { score: model.score, peer: denominator };
-  if (asset === denominator) return { score: -model.score, peer: numerator };
-  return null;
-}
-
-function strengthState(score: number): string {
-  if (score > 0.25) return "LEADING";
-  if (score < -0.25) return "LAGGING";
-  return "NEUTRAL";
-}
-
-function updateRatios(dashboard: WorkbookDashboard): void {
-  const root = document.querySelector<HTMLElement>("[data-rotation-board]");
-  const leaderRoot = document.querySelector<HTMLElement>("[data-rotation-leader]");
-  const pickerRoot = document.querySelector<HTMLElement>("[data-smps-asset-picker]");
-  if (!root) return;
-  const models = [...new Map(dashboard.ratioModels.map((model) => [model.id, model])).values()]
-    .sort((left, right) => right.score - left.score);
-  const matrix = document.querySelector<HTMLElement>("[data-pair-matrix]");
-  if (matrix) matrix.replaceChildren();
-  if (!models.length) {
-    root.innerHTML = '<p class="aq-disclosure aq-ratio-unavailable">The live Optimal Asset Selection feed is temporarily unavailable. No substitute scores are shown.</p>';
-    if (pickerRoot) pickerRoot.innerHTML = "<span>Assets unavailable</span>";
-    if (leaderRoot) leaderRoot.innerHTML = "<span>Current leader</span><strong>Unavailable</strong>";
-    return;
-  }
-
-  const assets = ratioAssets(models);
-  if (matrix) {
-    const rows = assets.map(asset=>{
-      const cells = assets.map(peer=>models.map(m=>perspective(m,asset)).find(p=>p?.peer===peer)?.score);
-      const wins = cells.filter(value=>value !== undefined && value > .25).length;
-      return {asset,cells,wins,count:cells.filter(value=>value!==undefined).length};
-    }).sort((a,b)=>b.wins-a.wins);
-    matrix.innerHTML = `<table><caption>Pairwise strength · ranked by wins above +0.25</caption><thead><tr><th>Asset</th>${assets.map(a=>"<th>"+escapeHtml(a)+"</th>").join("")}<th>Wins / pairs</th></tr></thead><tbody>${rows.map(row=>`<tr>
-      <th>${escapeHtml(row.asset)}</th>${row.cells.map(score=>score===undefined?"<td>—</td>":`<td class="${score>.25?"up":score<-.25?"down":""}">${signed(score)}</td>`).join("")}<th>${row.wins} / ${row.count}</th></tr>`).join("")}</tbody></table>`;
-  }
-  if (!selectedSmpsAsset || !assets.includes(selectedSmpsAsset)) selectedSmpsAsset = assets.includes("BTC") ? "BTC" : assets[0]!;
-
-  const render = () => {
-    const selected = selectedSmpsAsset!;
-    const filtered = models
-      .map((model) => ({ model, perspective: perspective(model, selected) }))
-      .filter((entry): entry is { model: WorkbookRatioModel; perspective: { score: number; peer: string } } => entry.perspective !== null)
-      .sort((left, right) => right.perspective.score - left.perspective.score);
-
-    if (pickerRoot) {
-      pickerRoot.innerHTML = assets.map((asset) => `<button type="button" class="${asset === selected ? "is-active" : ""}" data-smps-asset="${escapeHtml(asset)}" aria-pressed="${asset === selected}">${escapeHtml(asset)}</button>`).join("");
-      pickerRoot.querySelectorAll<HTMLButtonElement>("[data-smps-asset]").forEach((button) => {
-        button.addEventListener("click", () => {
-          selectedSmpsAsset = button.dataset.smpsAsset ?? selected;
-          render();
-        });
-      });
-    }
-
-    root.innerHTML = filtered.map(({ model, perspective: selectedPerspective }, index) => {
-      const position = Math.min(100, Math.max(0, ((selectedPerspective.score + 1) / 2) * 100));
-      const tone = rotationTone({ ...model, score: selectedPerspective.score });
-      const state = strengthState(selectedPerspective.score);
-      return `<article class="aq-grid-card aq-ratio-card" data-tone="${tone}">
-        <div class="aq-ratio-head"><span>${String(index + 1).padStart(2, "0")} / Optimal Asset Selection</span><b>${state}</b></div>
-        <h3>${escapeHtml(selected)} <span>vs ${escapeHtml(selectedPerspective.peer)}</span></h3>
-        <div class="aq-ratio-reading"><strong>${signed(selectedPerspective.score)}</strong><span>${escapeHtml(selected)} relative-strength score</span></div>
-        <div class="aq-ratio-rail" aria-label="${escapeHtml(selected)} relative strength versus ${escapeHtml(selectedPerspective.peer)} ${signed(selectedPerspective.score)}"><i></i><b style="left:${position.toFixed(1)}%"></b></div>
-        <footer class="aq-ratio-scale"><span>Lagging</span><span>Neutral</span><span>Leading</span></footer>
-      </article>`;
-    }).join("") || `<p class="aq-disclosure aq-ratio-unavailable">No published Optimal Asset Selection relationships include ${escapeHtml(selected)}.</p>`;
-
-    const leader = filtered[0];
-    if (leaderRoot) leaderRoot.innerHTML = leader
-      ? `<span>${escapeHtml(selected)} strongest relationship</span><strong>vs ${escapeHtml(leader.perspective.peer)} <b>${signed(leader.perspective.score)}</b></strong>`
-      : `<span>Selected asset</span><strong>${escapeHtml(selected)} unavailable</strong>`;
-  };
-
-  render();
-}
-
-function updateRotationRefresh(dashboard: WorkbookDashboard, delayed = false): void {
-  const node = document.querySelector<HTMLElement>("[data-rotation-refresh]");
-  if (!node) return;
-  if (delayed) {
-    node.textContent = "Latest published readings retained · automatic refresh temporarily delayed";
-    node.dataset.state = "delayed";
-    return;
-  }
-  if (!dashboard.ratioModels.length) {
-    node.textContent = "Relative-strength publication feed unavailable";
-    node.dataset.state = "unavailable";
-    return;
-  }
-  const sourceDates = [...new Set(dashboard.ratioModels.map((model) => model.updatedLabel).filter((value): value is string => Boolean(value)))];
-  const syncedAt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(new Date(dashboard.updatedAt));
-  const cadence = Math.max(1, Math.round(dashboard.refreshSeconds / 60));
-  const sourceText = sourceDates.length ? ` · source ${sourceDates.join(" / ")}` : "";
-  node.textContent = `${dashboard.ratioModels.length} published relationships${sourceText} · refreshes every ${cadence} min · synced ${syncedAt}`;
-  node.dataset.state = "ready";
-}
-
 function valuationScore(value: number | null): string {
   if (value === null) return "--";
   return `${signed(value)}\u03c3`;
@@ -399,18 +284,12 @@ async function refreshWorkbook(): Promise<void> {
     renderModelHistory(dashboard);
     dashboard.signals.forEach(updateSignal);
     updatePublication(dashboard);
-    updateRatios(dashboard);
-    updateRotationRefresh(dashboard);
     hasWorkbookSnapshot = true;
     nextRefreshMs = Math.min(15 * 60_000, Math.max(60_000, dashboard.refreshSeconds * 1000));
   } catch {
-    if (hasWorkbookSnapshot) {
-      updateRotationRefresh({ status: "unavailable", provider: null, updatedAt: new Date().toISOString(), refreshSeconds: 300, signals: [], scoreSeries: [], ratioModels: [], tabs: [], warnings: [] }, true);
-    } else {
+    if (!hasWorkbookSnapshot) {
       const unavailable: WorkbookDashboard = { status: "unavailable", provider: null, updatedAt: new Date().toISOString(), refreshSeconds: 300, signals: [], scoreSeries: [], ratioModels: [], tabs: [], warnings: [] };
       updatePublication(unavailable);
-      updateRatios(unavailable);
-      updateRotationRefresh(unavailable);
       renderModelHistoryUnavailable();
     }
   } finally {

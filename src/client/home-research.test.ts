@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { bitcoinStudy, pairRows } from "./home-research.js";
+import { bitcoinStudy, zoneIndex } from "./home-research.js";
 import { state, strategyId, strategyReading } from "./home-strategies.js";
 import { calendarDays } from "./totales-history.js";
 import type { WorkbookDashboard } from "../shared/contracts.js";
@@ -16,10 +16,8 @@ it("groups BTC closes into six-day UTC bars and restarts the grouping at the new
   expect(bitcoinStudy(points.filter((_,i)=>i!==364))).toEqual([]);
   expect(bitcoinStudy(points.map(p=>({...p,value:8})))).toEqual([]);
 });
-it("counts pair wins in both directions, excluding missing and neutral pairs",()=>{
-  const table=pairRows(["ETH / BTC","SOL / BTC"].map((label,i)=>({id:label,score:i ? .25 : -.7,label,state:"",sourceTab:"SMPS"})));
-  expect(table.rows[0]).toMatchObject({asset:"BTC",wins:1,count:2});
-  expect(table.rows.find(r=>r.asset==="SOL")).toMatchObject({wins:0,count:1});
+it("maps model bands to the four valuation zones",()=>{
+  expect([-1.84,-1,-.5,0,.7,1,2.4].map(zoneIndex)).toEqual([0,0,1,2,2,3,3]);
 });
 it("distinguishes missing days from a zero signal and never places TOTALES on another market",()=>{
   const days=calendarDays([{date:"2026-12-28",score:0}],new Map([["2026-12-30",45000]]));

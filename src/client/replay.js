@@ -1,13 +1,6 @@
 import { chartTraces } from "../data/compound-traces.js";
 
 // Compound Capital reference views. Screen coordinates never enter the research APIs.
-// Pairwise comparisons transcribed from the two research matrices.
-const researchSets = [
-  {name:'Digital assets', names:['BTC','ETH','SOL','HYPE','SUI','GOLD','USD'],
-    matrix:['-000111','1-10111','10-0100','111-111','0000-10','00100-1','001010-']},
-  {name:'Equities', names:['MSTR','COIN','CRCL','MARA','RIOT','BMNR','USD'],
-    matrix:['-101101','0-01101','11-1101','000-101','0000-01','11111-1','000000-']}
-];
 // Reference coordinates stay in the source chart's coordinate system.
 // The axes and signal annotations are separate so they stay sharp on small screens.
 (() => {
@@ -106,40 +99,6 @@ const researchSets = [
       '<div class="replay-note"><span>'+caption+'</span><a href="'+link+'">Open model ↗</a></div></div>';
   }
 
-  const sets = researchSets;
-  function rankTable(i) {
-    const {names,matrix} = sets[i];
-    const data = matrix.map((s,j) => ({name:names[j],s,points:s.split('1').length-1})).sort((a,b)=>b.points-a.points);
-    return '<table><caption>Pairwise scores</caption><thead><tr><th>Asset</th>' +
-      names.map(n=>'<th scope="col">'+n+'</th>').join('') + '<th>Pts</th></tr></thead><tbody>' +
-      data.map(({name,s,points})=>'<tr><th scope="row">'+name+'</th>' +
-        [...s].map((v,k)=>'<td title="'+name+' vs '+names[k]+'" data-win="'+v+'">'+(v==='-'?'·':v)+'</td>').join('')+
-        '<td>'+points+'</td></tr>').join('') + '</tbody></table>';
-  }
-  function lineChart(i) {
-    const line = chartTraces.assets.lines[i];
-    const strokes = Array(10).fill('');
-    line.slice(1).forEach(([x,y,c],j)=>{
-      strokes[c] += 'M'+line[j].slice(0,2).join(',')+'L'+x+','+y;
-    });
-    const curve = path(line.map(([x,y])=>[x,y]));
-    const width = line.at(-1)[0];
-    const top = i?208:0;
-    const layers = '<defs><linearGradient id="haze'+i+'" x1="0" x2="0" y1="0" y2="1">' +
-      '<stop stop-color="currentColor" stop-opacity=".12"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>' +
-      '<path fill="url(#haze'+i+')" d="'+curve+'V'+(top+210)+'H0Z"/>' +
-      strokes.map((s,k)=>s?'<path class="leader" style="stroke:var(--lead'+k+')" d="'+s+'"/>':'').join('');
-    return '<div class="track-label">'+sets[i].name+'<span>Leader &nbsp; <b>'+(i?'BMNR':'HYPEUSD')+
-      '</b></span></div><div class="screen">'+ axis(top,top+210,i?[[239,'4k'],[288,'3k'],[337,'2k'],[387,'1k']]:[[35,'3'],[106,'2'],[179,'1']]) +
-      '<div class="drawing">'+svg('0 '+top+' '+width+' 210',layers)+'</div></div>';
-  }
-  function selectionView() {
-    return '<div class="graph selection"><div class="tracks">'+ lineChart(0)+lineChart(1) +
-      '</div>'+ dates(['Apr','Jun','Aug','Oct','Dec'])+'</div><aside class="metrics ranking">' +
-      '<div class="universe"><button type="button" aria-pressed="true">Digital assets</button><button type="button" aria-pressed="false">Equities</button></div>' +
-      '<div id="rank-table">'+rankTable(0)+'</div><p>One point per win. Color changes mark a new leader. <a href="models.html#rotation">Open current pairs ↗</a></p></aside>';
-  }
-
   let frame, position = 1, running = false, tracks, labels;
   function move(p) {
     position = p;
@@ -191,7 +150,7 @@ const researchSets = [
       if (live && !market.hidden) mountMarket();
       return;
     }
-    chart.innerHTML = i===2 ? selectionView() : priceView(i===1);
+    chart.innerHTML = priceView(i===1);
     tracks = view.querySelector('.tracks');
     // Keep the rest of the chart faintly visible while the replay advances.
     tracks.querySelectorAll('.drawing svg').forEach(original => {
@@ -201,11 +160,6 @@ const researchSets = [
       original.parentElement.before(outline);
     });
     labels = [...view.querySelectorAll('.signal')];
-    const toggles = view.querySelectorAll('.universe button');
-    toggles.forEach((button,j) => button.addEventListener('click',()=>{
-      toggles.forEach(b=>b.setAttribute('aria-pressed',b===button));
-      document.getElementById('rank-table').innerHTML=rankTable(j);
-    }));
     move(1);
     playback(animate && !motion.matches);
   }

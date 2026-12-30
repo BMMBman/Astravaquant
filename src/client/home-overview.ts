@@ -1,6 +1,8 @@
-import { drawSniperHistory } from "./sniper-chart.js";
-import { dailySniper, isNewSniper, sniperModel } from "../shared/sniper.js";
-import { publicModel } from "./model-links.js";
+import { drawStrategyHistory } from "./sniper-chart.js";
+import { isNewSniper, sniperModel } from "../shared/sniper.js";
+import { strategyId, strategyIds, strategies, strategyReading, marketFor, state, tone, type Strategy } from "./home-strategies.js";
+import { renderBitcoin, renderPairs } from "./home-research.js";
+import { publicModel, requestedModel } from "./model-links.js";
 import { drawSeries } from "./series-chart.js";
 import type {
   BitcoinValuationDashboard,
@@ -17,7 +19,7 @@ function escapeHtml(value: string): string {
 
 function formatDate(value: string | null | undefined): string {
   if (!value) return "Unavailable";
-  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00Z` : value;
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00Z` : value.includes(":") ? value : value+" UTC";
   const parsed = new Date(normalized);
   return Number.isNaN(parsed.getTime())
     ? "Unavailable"
@@ -44,46 +46,6 @@ function renderTape(markets: MarketDashboard | null): void {
   }).join("");
 }
 
-const names = {
-  mtpi: "Medium Term Trend", sniper1d: dailySniper.name, btc6d: "BTC 6D Sniper",
-  eth6d: "ETH 6D Sniper", ndx6d: "NDX 6D Sniper", ltpi: "Long-Term Trend", liquiditytpi: "Liquidity Trend"
-};
-
-function monitor(workbook: WorkbookDashboard | null): string {
-  return Object.entries(names).map(([id, name]) => {
-    const signal = workbook?.signals.find(item => item.id === id && item.source === "google_sheets");
-    const series = workbook?.scoreSeries.find(item => item.id === id);
-    const point = series?.points.at(-1);
-    const score = signal?.value ?? point?.score ?? null;
-    const date = signal ? signal.updatedLabel : point?.date;
-    const label = signal?.state ?? (point ? "Dated score" : "Unavailable");
-    const sniper = sniperModel(id);
-    const recent = isNewSniper(id, series?.points[0]?.date);
-    const meta = [sniper?.horizon, date ? formatDate(date) : "Date pending"].filter(Boolean).join(" · ");
-    return `<a href="models.html?model=${publicModel(id)}"><div><span${sniper ? ' class="sniper-name"' : ""}>${name}</span>${recent ? '<span class="sniper-new">New</span>' : ""}<small>${escapeHtml(meta)}</small></div>
-      <div class="${score === null ? "" : score < 0 ? "down" : "up"}">${formatScore(score)}<small>${escapeHtml(label)}</small></div></a>`;
-  }).join("");
-}
-
-function renderDailyTrend(workbook: WorkbookDashboard | null): void {
-  const current = document.querySelector<HTMLElement>("[data-trend-now]")!;
-  const history = document.querySelector<HTMLElement>("[data-daily-history]")!;
-  const published = workbook?.signals.find(s => s.id === "sniper1d" && s.source === "google_sheets");
-  const series = workbook?.scoreSeries.find(s => s.id === "sniper1d");
-  const latest = series?.points.at(-1);
-  const value = published?.value ?? latest?.score;
-  const label = (score: number) => score >= 0 ? "Risk-on" : "Risk-off";
-  const risk = (score: number) => score >= 0 ? "risk-positive" : "risk-negative";
-  const stamp = published ? published.updatedLabel : latest?.date;
-  current.innerHTML = value === undefined ? "Signal unavailable" :
-    `<strong class="${risk(value)}">${label(value)} · ${formatScore(value)}</strong>
-    <span>${published ? "1D Sniper" : "Last record"} · ${formatDate(stamp)}</span>`;
-  const record = JSON.stringify(series ?? null);
-  if (history.dataset.record === record) return;
-  history.dataset.record = record;
-  drawSniperHistory(history,series);
-}
-
 function renderChart(root:HTMLElement,series:WorkbookScoreSeries):void {
   const points = series.points;
   const observations = [...points].reverse().map(point=>`<li><time>${escapeHtml(formatDate(point.date))}</time><strong>${formatScore(point.score)}</strong></li>`).join("");
@@ -98,63 +60,145 @@ export async function bootHomeOverview(): Promise<void> {
   const snapshot = document.querySelector<HTMLElement>("[data-home-hero-snapshot]")!;
   const summary = document.querySelector<HTMLElement>("[data-home-forward-summary]")!;
   const request = <T>(path: string) => apiRequest<T>(path, {signal: AbortSignal.timeout(18000)}).catch(() => null);
-  const prices = () => void request<MarketDashboard>("/api/markets").then(renderTape);
-  prices();
-  window.setInterval(prices, 300000);
-  let cachedWorkbook: WorkbookDashboard | null = null;
-  const refreshSignals = async () => {
-    if (document.hidden || !cachedWorkbook) return;
-    const update = await request<WorkbookSignalSnapshot>("/api/signals");
-    if (!update || !cachedWorkbook || update.updatedAt < cachedWorkbook.updatedAt) return;
-    const signals = cachedWorkbook.signals.map(previous =>
-      update.signals.find(s => s.id === previous.id && s.source === "google_sheets") ?? previous);
-    cachedWorkbook = { ...cachedWorkbook, signals, updatedAt:update.updatedAt };
-    renderDailyTrend(cachedWorkbook);
-    const valuation = snapshot.querySelector('a[href="valuation.html"]');
-    snapshot.innerHTML = monitor(cachedWorkbook);
-    if (valuation) snapshot.append(valuation);
-  };
-  const refresh = async () => {
-    const value = request<BitcoinValuationDashboard>("/api/valuation");
-    const workbook = await request<WorkbookDashboard>("/api/workbook");
-    if (cachedWorkbook && (!workbook || workbook.status === "unavailable")) return;
-    if (cachedWorkbook && workbook && workbook.updatedAt < cachedWorkbook.updatedAt) {
-      workbook.signals = cachedWorkbook.signals;
-    }
-    cachedWorkbook = workbook;
-    snapshot.innerHTML = monitor(workbook);
-    renderDailyTrend(workbook);
-    void value.then(data => {
-      const score = data?.score ?? null;
-      snapshot.insertAdjacentHTML("beforeend", `<a href="valuation.html"><div>Bitcoin valuation<small>${escapeHtml(formatDate(data?.workbookUpdatedLabel))}</small></div><div>${formatScore(score,"σ")}<small>${escapeHtml(data?.state ?? "Unavailable")}</small></div></a>`);
-    });
-    const active = summary.querySelector<HTMLButtonElement>(".is-active")?.dataset.homeHistorySeries ?? "sniper1d";
-    summary.innerHTML = Object.entries(names).map(([id,name]) => `<button type="button" data-home-history-series="${id}" class="${sniperModel(id) ? "sniper-name" : ""}">${name}</button>`).join("");
-    const seriesById = new Map(workbook?.scoreSeries.map((series) => [series.id, series]));
-    const renderHistory = (seriesId: WorkbookScoreSeries["id"]) => {
-      document.querySelector<HTMLAnchorElement>("[data-history-test]")!.href = "backtesting.html?model=" + publicModel(seriesId);
-      const series = seriesById.get(seriesId);
-      if (!series) {
-        history.innerHTML = '<p class="aq-history-empty">Published trend history is temporarily unavailable.</p>';
-        return;
-      }
-      renderChart(history,series);
-    };
+  const picker = document.querySelector<HTMLSelectElement>("[data-strategy-select]")!;
+  const daily = document.querySelector<HTMLElement>(".trend-live")!;
+  const plot = daily.querySelector<HTMLElement>("[data-daily-history]")!;
+  const modes = daily.querySelectorAll<HTMLButtonElement>("[data-mode]");
+  const counts = document.querySelector<HTMLElement>("[data-strategy-counts]")!;
+  let selected = strategyId(requestedModel());
+  let mode = "history";
+  let workbook: WorkbookDashboard | null = null;
+  let markets: MarketDashboard | null = null;
+  let valuation: BitcoinValuationDashboard | null = null;
+  let record = "";
 
-    document.querySelectorAll<HTMLButtonElement>("[data-home-history-series]").forEach((button) => {
-      button.addEventListener("click", () => {
-        const seriesId = button.dataset.homeHistorySeries as WorkbookScoreSeries["id"];
-        document.querySelectorAll<HTMLButtonElement>("[data-home-history-series]").forEach((item) => {
-          item.classList.toggle("is-active", item === button);
-          item.setAttribute("aria-pressed",String(item === button));
-        });
-        renderHistory(seriesId);
-      });
+  function showChart() {
+    const {series,score,date} = strategyReading(selected,workbook);
+    const model = strategies[selected];
+    const metric = marketFor(selected,markets);
+    const total = selected==="sniper1d";
+    const live = total && mode==="live";
+    const scores = mode==="score" || (!total && !metric);
+    daily.querySelector("[data-strategy-title]")!.textContent = model.title;
+    daily.querySelector("[data-strategy-scope]")!.textContent = model.scope;
+    daily.querySelector("[data-trend-now]")!.innerHTML = `<strong class="${tone(score)}">${state(score)} · ${formatScore(score)}</strong>
+      <span>${date?formatDate(date):"Date unavailable"}</span>`;
+    modes.forEach(b=>{
+      const key = b.dataset.mode;
+      b.hidden = key==="live" ? !total : key==="history" && !total && !metric;
+      b.setAttribute("aria-pressed",String((scores?"score":mode)===key));
+      if (key==="history") b.textContent = total ? "TOTALES" : "Price";
     });
-    summary.querySelector<HTMLButtonElement>(`[data-home-history-series="${active}"]`)?.click();
-  };
+    daily.querySelector<HTMLElement>(".tradingview-widget-container")!.hidden = !live;
+    plot.hidden = daily.querySelector<HTMLElement>("[data-windows]")!.hidden = live;
+    daily.querySelector<HTMLElement>("[data-reference]")!.hidden = !total;
+    daily.querySelector<HTMLElement>("[data-open-btc]")!.hidden = selected!=="btc6d";
+    const modelLink = daily.querySelector<HTMLAnchorElement>(".trend-links a")!;
+    modelLink.href = "models.html?model="+publicModel(selected);
+    modelLink.textContent = model.title+" ↗";
+    modelLink.classList.toggle("sniper-name",!!sniperModel(selected));
+    document.querySelectorAll<HTMLAnchorElement>(".trend-links a:last-child,[data-history-test],.desk-actions .desk-primary").forEach(link=>{
+      link.href = "backtesting.html?model="+publicModel(selected);
+    });
+    if (live) {
+      daily.dispatchEvent(new Event("show-totales"));
+      return;
+    }
+    const key = JSON.stringify([selected,scores,series, scores ? null : metric?.points]);
+    if (record!==key) {
+      record=key;
+      drawStrategyHistory(plot,selected,series,scores,metric);
+    }
+  }
+
+  function pick(id:Strategy, updateUrl=true) {
+    if (id!==selected || (updateUrl && mode==="live")) mode="history";
+    selected=id;
+    picker.value=id;
+    if (updateUrl) {
+      document.getElementById("system-0")!.click();
+      const url = new URL(location.href);
+      url.searchParams.set("model",publicModel(id));
+      if (url.hash==="#selection" || url.hash==="#value") url.hash="";
+      window.history.replaceState(null,"",url);
+    }
+    document.querySelectorAll<HTMLButtonElement>("[data-home-history-series]").forEach(button=>{
+      const active = button.dataset.homeHistorySeries===id;
+      button.classList.toggle("is-active",active);
+      button.setAttribute("aria-pressed",String(active));
+    });
+    showChart();
+    const series = strategyReading(id,workbook).series;
+    if (series?.points.length) renderChart(history,series);
+    else history.textContent="Published trend history is temporarily unavailable.";
+  }
+
+  function renderMonitor() {
+    const readings = strategyIds.map(id=>({id,...strategyReading(id,workbook)}));
+    const on = readings.filter(r=>r.score!==null && r.score>=0).length;
+    const off = readings.filter(r=>r.score!==null && r.score<0).length;
+    counts.innerHTML = `<span class="risk-positive">${on} risk-on</span><span class="risk-negative">${off} risk-off</span><small>${readings.length-on-off ? (readings.length-on-off)+" missing" : "Latest readings"}</small>`;
+    const options = readings.map(({id,score})=>`<option value="${id}">${strategies[id].name} · ${state(score)}</option>`).join("");
+    if (picker.innerHTML!==options) picker.innerHTML=options;
+    picker.value=selected;
+    const keep = snapshot.querySelector("button:focus")?.getAttribute("data-home-history-series");
+    snapshot.innerHTML = readings.map(({id,score,date,series})=>{
+      const model = strategies[id];
+      const recent = isNewSniper(id,series?.points[0]?.date);
+      return `<button type="button" data-home-history-series="${id}" aria-pressed="${id===selected}">
+        <span><b class="${sniperModel(id)?"sniper-name":""}">${id==="sniper1d"?"TOTALES 1D Sniper":model.name}</b>${recent?'<span class="sniper-new">New</span>':""}
+        <small>${formatDate(date)}</small></span><span class="${tone(score)}">${state(score)}<small>${formatScore(score)}</small></span></button>`;
+    }).join("") + `<a href="valuation.html"><div>BTC valuation composite<small>${formatDate(valuation?.workbookUpdatedLabel)}</small></div><div>${formatScore(valuation?.score??null,"σ")}<small>${escapeHtml(valuation?.state??"Unavailable")}</small></div></a>`;
+    if (keep) snapshot.querySelector<HTMLButtonElement>(`[data-home-history-series="${keep}"]`)?.focus({preventScroll:true});
+  }
+  summary.innerHTML = strategyIds.map(id=>`<button type="button" data-home-history-series="${id}" class="${sniperModel(id)?"sniper-name":""}">${strategies[id].name}</button>`).join("");
+  for (const root of [summary,snapshot]) root.addEventListener("click",event=>{
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-home-history-series]");
+    if (!button) return;
+    pick(strategyId(button.dataset.homeHistorySeries??null));
+    if (root===snapshot && matchMedia("(max-width:1000px)").matches) daily.scrollIntoView({block:"center"});
+  });
+  picker.onchange=()=>pick(strategyId(picker.value));
+  modes.forEach(b=>b.onclick=()=>{mode=b.dataset.mode!;showChart();});
+  daily.querySelector<HTMLButtonElement>("[data-open-btc]")!.onclick=()=>document.getElementById("system-1")!.click();
+
+  async function refreshSignals() {
+    if (document.hidden || !workbook) return;
+    const update = await request<WorkbookSignalSnapshot>("/api/signals");
+    if (!update || update.updatedAt < workbook.updatedAt) return;
+    workbook.signals = workbook.signals.map(previous =>
+      update.signals.find(s=>s.id===previous.id && s.source==="google_sheets") ?? previous);
+    workbook.updatedAt=update.updatedAt;
+    renderMonitor();
+    showChart();
+  }
+  let lastRefresh = 0;
+  async function refresh() {
+    lastRefresh = Date.now();
+    void request<MarketDashboard>("/api/markets").then(renderTape);
+    void request<MarketDashboard>("/api/backtest-prices").then(data=>{
+      markets=data;
+      renderBitcoin(data?.metrics.find(m=>m.id==="bitcoin"));
+      if (workbook) showChart();
+    });
+    void request<BitcoinValuationDashboard>("/api/valuation").then(data=>{
+      valuation=data;
+      if (workbook) renderMonitor();
+    });
+    const next = await request<WorkbookDashboard>("/api/workbook");
+    renderPairs(next);
+    if (workbook && (!next || next.status==="unavailable")) return;
+    if (workbook && next && next.updatedAt < workbook.updatedAt) next.signals=workbook.signals;
+    workbook=next;
+    renderMonitor();
+    pick(selected,false);
+  }
   await refresh();
   window.setInterval(refreshSignals,60000);
-  document.addEventListener("visibilitychange", refreshSignals);
-  window.setInterval(()=>{ if (!document.hidden) void refresh(); },300000);
+  document.addEventListener("visibilitychange",()=>{
+    if (document.hidden) return;
+    if (Date.now()-lastRefresh>=300000) void refresh();
+    else void refreshSignals();
+  });
+  window.setInterval(()=>{if(!document.hidden) void refresh();},300000);
 }

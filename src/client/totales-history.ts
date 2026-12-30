@@ -36,6 +36,7 @@ const snapshot = trace.map(([o,h,l,c,up],i) => ({
 export type TrendDay = {
   date: string;
   score: number | null;
+  price?: number;
   candle?: MarketCapBar & { up:boolean; approximate:boolean };
 };
 
@@ -44,15 +45,20 @@ export function trendDays(series?: Pick<WorkbookScoreSeries,"points"|"totales">)
   for (const bar of series?.totales ?? []) {
     bars.set(bar.date, {...bar, up:bar.close >= bar.open, approximate:false});
   }
-  const scores = new Map(series?.points.map(p => [p.date,p.score]));
-  const dates = [...bars.keys(),...scores.keys()].sort();
+  return calendarDays(series?.points ?? [], new Map(), bars);
+}
+
+export function calendarDays(points:WorkbookScoreSeries["points"], prices=new Map<string,number>(), bars=new Map<string,TrendDay["candle"]>()):TrendDay[] {
+  const scores = new Map(points.map(p => [p.date,p.score]));
+  const dates = [...bars.keys(),...scores.keys(),...prices.keys()].sort();
+  if (!dates.length) return [];
   const first = Date.parse(dates[0]!);
   const last = Date.parse(dates.at(-1)!);
   // Calendar days, including weekends and missing rows, occupy exactly one slot.
   const days:TrendDay[] = [];
   for (let time=first; time<=last; time+=day) {
     const date = isoDay(time);
-    days.push({date, score:scores.get(date) ?? null, candle:bars.get(date)});
+    days.push({date, score:scores.get(date) ?? null, price:prices.get(date), candle:bars.get(date)});
   }
   return days;
 }

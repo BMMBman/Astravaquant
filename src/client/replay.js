@@ -18,14 +18,7 @@ const researchSets = [
   const player = document.querySelector('.desk-player');
   const back = view.querySelector('[data-return-live]');
   const market = daily.querySelector('.tradingview-widget-container');
-  const modes = daily.querySelectorAll('[data-mode]');
-  modes.forEach(button => button.addEventListener('click', () => {
-    const live = button.dataset.mode === 'live';
-    market.hidden = !live;
-    daily.querySelector('[data-daily-history]').hidden = daily.querySelector('[data-windows]').hidden = live;
-    modes.forEach(item => item.setAttribute('aria-pressed',String(item === button)));
-    if (live) mountMarket();
-  }));
+  daily.addEventListener('show-totales', mountMarket);
   function mountMarket() {
     const container = daily.querySelector('.tradingview-widget-container');
     if (container.querySelector('script,iframe')) return;
@@ -176,7 +169,12 @@ const researchSets = [
     }
     frame = requestAnimationFrame(advance);
   }
+  let active = 0;
   function choose(i, animate, reference = false) {
+    active = i;
+    view.querySelectorAll('[data-panel]').forEach(panel=>{
+      panel.hidden = reference || Number(panel.dataset.panel)!==i;
+    });
     tabs.forEach((tab,j) => {
       tab.setAttribute('aria-selected',i===j);
       tab.tabIndex = i===j ? 0 : -1;
@@ -184,12 +182,13 @@ const researchSets = [
     view.setAttribute('aria-labelledby',tabs[i].id);
     const live = i === 0 && !reference;
     daily.hidden = !live;
-    chart.hidden = credit.hidden = player.hidden = live;
+    chart.hidden = credit.hidden = player.hidden = !reference;
     back.hidden = !reference;
-    if (live) {
+    back.textContent = ['Return to strategies','Return to BTC + Z-score','Return to current pairs'][i]+' ↗';
+    if (!reference) {
       cancelAnimationFrame(frame);
       running = false;
-      if (!market.hidden) mountMarket();
+      if (live && !market.hidden) mountMarket();
       return;
     }
     chart.innerHTML = i===2 ? selectionView() : priceView(i===1);
@@ -223,8 +222,10 @@ const researchSets = [
   scrub.addEventListener('input',()=>{move(scrub.value/1000);playback(false);});
   play.addEventListener('click',()=>playback(!running));
   motion.addEventListener('change',()=>{if (!chart.hidden) {move(1);playback(false);}});
-  view.querySelector('[data-reference]').onclick = () => { choose(0,true,true); back.focus(); };
-  back.onclick = () => { choose(0,false); tabs[0].focus(); };
+  view.querySelectorAll('[data-reference]').forEach(button=>{
+    button.onclick = () => { choose(active,true,true); back.focus(); };
+  });
+  back.onclick = () => { choose(active,false); tabs[active].focus(); };
   choose(location.hash === '#selection' ? 2 : location.hash === '#value' ? 1 : 0,false);
   document.querySelector('[data-expand-chart]').addEventListener('click', () => {
     const frame = document.querySelector('.aq-replay');

@@ -48,12 +48,18 @@
             <div role="tabpanel" id="system-view">
               <div class="trend-live">
                 <header class="trend-heading">
-                  <div><h3>Crypto market cap</h3><span>TOTALES · Excluding stablecoins · 1D</span></div>
+                  <div class="strategy-picker">
+                    <label><strong data-strategy-title>1D Sniper</strong>
+                      <select data-strategy-select aria-label="Choose trend strategy"></select>
+                    </label>
+                    <span data-strategy-scope>TOTALES · Excluding stablecoins</span>
+                  </div>
                   <div data-trend-now aria-live="polite">Loading 1D Sniper…</div>
                 </header>
                 <div class="trend-controls">
-                  <div role="group" aria-label="TOTALES chart view">
-                    <button type="button" data-mode="history" aria-pressed="true">Sniper history</button>
+                  <div role="group" aria-label="Strategy chart view">
+                    <button type="button" data-mode="history" aria-pressed="true">TOTALES</button>
+                    <button type="button" data-mode="score" aria-pressed="false">Score</button>
                     <button type="button" data-mode="live" aria-pressed="false">Live TOTALES</button>
                   </div>
                   <div role="group" data-windows aria-label="History range">
@@ -68,9 +74,17 @@
                   <div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/symbols/TOTALES/" target="_blank" rel="noopener noreferrer">TOTALES on TradingView ↗</a></div>
                 </div>
                 <div class="trend-record" data-daily-history>Loading dated signals…</div>
-                <div class="trend-links"><a class="sniper-name" href="models.html?model=sniper1d">1D Sniper ↗</a><button data-reference>Historical replay</button><a href="backtesting.html?model=sniper1d">Run backtest ↗</a></div>
+                <div class="trend-links"><a class="sniper-name" href="models.html?model=sniper1d">1D Sniper ↗</a><button data-reference>Historical replay</button><button data-open-btc hidden>BTC + Z-score ↗</button><a href="backtesting.html?model=sniper1d">Run backtest ↗</a></div>
               </div>
-              <div class="replay-credit" hidden>Compound Capital <span>Historical replay</span><button data-return-live>Return to TOTALES ↗</button></div>
+              <section class="current-research" data-panel="1" hidden>
+                <div data-btc-study>Loading Bitcoin history…</div>
+                <div class="trend-links"><a href="valuation.html">Valuation composite ↗</a><button data-reference>Historical replay</button></div>
+              </section>
+              <section class="current-research" data-panel="2" hidden>
+                <div data-current-pairs>Loading published pairs…</div>
+                <div class="trend-links"><a href="models.html#rotation">Explore pairs ↗</a><button data-reference>Historical replay</button></div>
+              </section>
+              <div class="replay-credit" hidden>Compound Capital <span>Historical replay</span><button data-return-live>Return to strategies ↗</button></div>
               <div class="replay-frame" hidden></div>
             </div>
             <div class="desk-player" hidden>
@@ -80,8 +94,9 @@
             </div>
           </section>
           <aside class="desk-box desk-signals">
-            <div class="desk-row"><h2>Signal monitor</h2><a href="models.html">All models ↗</a></div>
-            <div data-home-hero-snapshot aria-live="polite"><p>Loading published readings…</p></div>
+            <div class="desk-row"><h2>Strategy signals</h2><a href="models.html">All models ↗</a></div>
+            <div class="strategy-counts" data-strategy-counts aria-live="polite">Loading published readings…</div>
+            <div data-home-hero-snapshot></div>
             <a href="models.html#rotation">Compare asset strength <span>→</span></a>
           </aside>
         </div>

@@ -103,6 +103,19 @@ describe("PublicMarketProvider", () => {
     expect(result.metrics[0]?.candles).toEqual([{date:"2023-11-14",open:9,high:11,low:8,close:10}]);
     expect(result.metrics[0]?.unit).toBe("usd");
   });
+  it("preserves Treasury yield units and basis-point changes if FRED is offline", async () => {
+    const source=successfulFetcher();
+    const provider=new PublicMarketProvider(null,300000,async input=>{
+      if(String(input).includes("DGS10")) throw Error("Unavailable");
+      if(String(input).includes("%5ETNX")) return response({chart:{result:[{
+        timestamp:[1700000000,1700086400],indicators:{quote:[{close:[5.03,5.07]}]}
+      }]}});
+      return source.fetcher(input);
+    });
+    const yieldSeries=(await provider.getDashboard()).metrics.find(m=>m.id==="treasury10y");
+    expect(yieldSeries).toMatchObject({source:"Yahoo Finance",unit:"percent",value:5.07,changeType:"basis_points"});
+    expect(yieldSeries?.change).toBeCloseTo(4);
+  });
   it("normalizes sourced crypto and FRED data and caches the dashboard", async () => {
     const source = successfulFetcher();
     const provider = new PublicMarketProvider(null, 300_000, source.fetcher);

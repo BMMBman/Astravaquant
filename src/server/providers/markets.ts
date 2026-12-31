@@ -593,6 +593,15 @@ export class PublicMarketProvider {
         // FRED remains the authoritative daily-close fallback for U.S. indices.
       }
     }
+    if (definition.id === "treasury10y") {
+      try {
+        const yieldSeries = await this.loadFredSeries(definition);
+        if (yieldSeries.points.length > 1) return yieldSeries;
+      } catch {
+        // Some server regions cannot reach FRED. TNX is also quoted as a yield in percent.
+      }
+      return this.loadYahooIndex(definition, "^TNX");
+    }
     return this.loadFredSeries(definition);
   }
 
@@ -644,6 +653,7 @@ export class PublicMarketProvider {
     const currentValue = result?.meta?.regularMarketPrice ?? points.at(-1)?.value;
     if (currentValue === undefined || !Number.isFinite(currentValue)) throw new Error(`Yahoo Finance returned no ${symbol} price.`);
     const previousValue = points.at(-2)?.value ?? result?.meta?.chartPreviousClose;
+    const changeType=definition.unit==="percent"?"basis_points":"percent";
     const asOf = unixTimestamp(result?.meta?.regularMarketTime) ?? points.at(-1)?.timestamp ?? null;
     return {
       id: definition.id,
@@ -652,8 +662,8 @@ export class PublicMarketProvider {
       message: null,
       value: currentValue,
       unit: definition.unit,
-      change: previousValue === undefined ? null : change(previousValue, currentValue, "percent"),
-      changeType: "percent",
+      change: previousValue === undefined ? null : change(previousValue, currentValue, changeType),
+      changeType,
       asOf,
       frequency: "Live / delayed snapshot",
       ...(candles.length ? {candles} : {}),

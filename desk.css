@@ -25,10 +25,10 @@ body.aq-site .desk-header .header-inner { display:flex; justify-content:space-be
 .desk-utils button,.desk-finder button,:where(.desk-wrap) button,.desk-btn { font:inherit; cursor:pointer; color:inherit; border:0; background:none; padding:0; }
 .desk-utils button { color:var(--steel); gap:6px; padding:7px; }
 .desk-utils kbd { border:1px solid var(--edge); border-radius:4px; padding:3px 5px; font:11px var(--digits); }
-.desk-utils a,.desk-actions a,.desk-btn { font:600 13px var(--ui); color:var(--ink); padding:10px 15px; background:#142034; border:1px solid #2b405a; border-radius:7px; }
+.desk-actions a,.desk-btn { font:600 13px var(--ui); color:var(--ink); padding:10px 15px; background:#142034; border:1px solid #2b405a; border-radius:7px; }
 .desk-actions .desk-primary,.desk-btn.primary { background:#92c2ff; border-color:#92c2ff; color:#07152c; }
 .desk-primary span { margin-left:10px; }
-.desk-utils a:hover,.desk-actions a:hover,.desk-btn:hover { filter:brightness(1.15); }
+.desk-actions a:hover,.desk-btn:hover { filter:brightness(1.15); }
 body.aq-site .desk-header .site-nav { display:flex; gap:clamp(15px,2vw,34px); align-items:center; }
 body.aq-site .desk-header .site-nav a { padding:22px 0; color:#aab8cc; letter-spacing:0; text-transform:none; font:500 14px/20px var(--ui); }
 body.aq-site .desk-header .site-nav a:is(:hover,.is-active) { color:var(--ink); }
@@ -78,7 +78,7 @@ body.aq-site .aq-models-jump { margin-top:14px; }
   body.aq-site .desk-header .site-nav a { padding:11px; }
 }
 @media(max-width:640px) {
-  .desk-utils kbd,.desk-utils a { display:none; }
+  .desk-utils kbd { display:none; }
   body.aq-site .desk-header .header-inner { min-height:56px; gap:8px; }
   .desk-title { margin-block:22px 16px; }
   .desk-row { padding:0 12px; }
@@ -161,7 +161,6 @@ body.aq-site .aq-models-jump { margin-top:14px; }
  #trend .aq-model-card { padding:15px; }
 }
 body.aq-site .desk-header .desk-brand { color:var(--ink); }
-body.aq-site .desk-header .desk-utils a { color:#c7dffa; }
 #trend .aq-model-selector-top i { display:none; }
 #trend .dial-center { transform:translateY(-32%); }
 #trend .aq-model-gauge-heading em { white-space:nowrap; }

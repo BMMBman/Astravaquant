@@ -1,3 +1,4 @@
+import { ChainValueProvider } from "./providers/chain-value.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import cookieParser from "cookie-parser";
@@ -169,6 +170,18 @@ export function createApp({ config, database, portfolioProvider, marketProvider,
       response.json(dashboard);
     } catch (error) {
       next(error);
+    }
+  });
+
+  const chainValue=new ChainValueProvider();
+  app.get("/api/onchain-valuation", async (_request, response) => {
+    try {
+      const data=await chainValue.getDashboard();
+      setPublicResearchCache(response,300,60);
+      response.json(data);
+    } catch {
+      response.setHeader("Cache-Control","no-store");
+      response.status(503).json({error:"On-chain valuation unavailable."});
     }
   });
 

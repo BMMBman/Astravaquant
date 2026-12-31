@@ -153,8 +153,8 @@ function updatePublication(dashboard: WorkbookDashboard): void {
       if (title) title.textContent = dashboard.status === "ready" ? "Live Google Sheets feed" : "Live feed / partial coverage";
       const mrpiLive = dashboard.mrpiSystem?.status === "ready" || dashboard.mrpiSystem?.status === "partial";
       if (message) message.textContent = mrpiLive
-        ? `Crypto and 10US Treasury Module workbooks validated every ${dashboard.refreshSeconds / 60} minutes.`
-        : `Crypto workbook validated every ${dashboard.refreshSeconds / 60} minutes. 10US Treasury Module feed delayed.`;
+        ? `Crypto and 10-Year Treasury workbooks validated every ${dashboard.refreshSeconds / 60} minutes.`
+        : `Crypto workbook validated every ${dashboard.refreshSeconds / 60} minutes. 10-Year Treasury feed delayed.`;
       if (status) status.textContent = `${dashboard.tabs.filter((tab) => tab.status === "ready").length} / ${dashboard.tabs.length} research tabs online`;
       root.dataset.state = dashboard.status;
     } else {

@@ -92,7 +92,7 @@ describe("PublicMarketProvider", () => {
       calls++;
       if (String(input).includes("ETH-USD")) throw new Error("unavailable");
       const timestamp = Array.from({length:731},(_,i)=>1700000000+i*86400);
-      return response({chart:{result:[{timestamp, indicators:{quote:[{close:timestamp.map((_,i)=>i+10)}]}}]}});
+      return response({chart:{result:[{timestamp, indicators:{quote:[{open:[9,null,13],high:[11,13,11],low:[8,8,10],close:timestamp.map((_,i)=>i+10)}]}}]}});
     });
     const [result, again] = await Promise.all([provider.getBacktestMarkets(),provider.getBacktestMarkets()]);
     expect(result).toBe(again);
@@ -100,6 +100,7 @@ describe("PublicMarketProvider", () => {
     expect(result.status).toBe("partial");
     expect(result.metrics.map(m=>m.id)).toEqual(["bitcoin","nasdaq","sp500"]);
     expect(result.metrics[0]?.points).toHaveLength(731);
+    expect(result.metrics[0]?.candles).toEqual([{date:"2023-11-14",open:9,high:11,low:8,close:10}]);
     expect(result.metrics[0]?.unit).toBe("usd");
   });
   it("normalizes sourced crypto and FRED data and caches the dashboard", async () => {

@@ -64,7 +64,7 @@ export function bootSelection(root:HTMLElement) {
         <th scope="row"><span>${rows.findIndex(r=>r.wins===wins)+1}</span> ${symbol}</th>
         ${[...row].map((v,j)=>`<td data-result="${v}" title="${symbol} vs ${symbols[j]}">${v==="-"?"·":v}</td>`).join("")}
         <td><b style="--wins:${wins/6*100}%">${rows[i]!.wins}</b></td></tr>`).join("")}</tbody></table></div>
-      <div class="allocation-foot"><span>1 = win · 0 = loss · TylerCole on TradingView</span><a href="backtesting.html?model=selection-${selected}">Compare with buy &amp; hold ↗</a></div>`;
+      <div class="allocation-foot"><span>1 = win · 0 = loss · TradingView chart</span><a href="backtesting.html?model=selection-${selected}">Compare with buy &amp; hold ↗</a></div>`;
   }
   views.forEach(b=>b.onclick=()=>{
     curve=b.dataset.resultView==="curve";

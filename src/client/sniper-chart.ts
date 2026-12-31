@@ -1,19 +1,24 @@
 import type { MarketMetric, WorkbookScoreSeries } from "../shared/contracts.js";
-import {state, tone, strategies, type Strategy} from "./home-strategies.js";
+import {signalLabel, signalTone, strategies, type Strategy} from "./home-strategies.js";
 import { calendarDays, dayAt, trendDays } from "./totales-history.js";
 
 const dateLabel = new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
 const short = (day:string) => dateLabel.format(Date.parse(day));
 const cap = (n:number) => "$" + (n/1e12).toFixed(2) + "T";
 
-export function drawStrategyHistory(root:HTMLElement, id:Strategy, series:WorkbookScoreSeries|undefined, scores:boolean, metric?:MarketMetric) {
+export function drawStrategyHistory(root:HTMLElement, id:Strategy, series:WorkbookScoreSeries|undefined, scores:boolean, metric?:MarketMetric, candles=false) {
+  const pressure=id==="mrpi";
+  const state=(v:number|null)=>signalLabel(id,v);
+  const tone=(v:number|null)=>signalTone(id,v);
   const total = id==="sniper1d" && !scores;
   const prices = new Map<string,number>();
   if (!scores && metric) {
     for (const {timestamp,value} of metric.points) prices.set(timestamp.slice(0,10),value);
   }
-  const all = total ? trendDays(series) : calendarDays(series?.points ?? [],prices);
-  const format = (n:number) => scores ? (n>0?"+":"")+n.toFixed(2) : total ? cap(n)
+  const bars=new Map((candles && metric?.candles || []).map(b=>[b.date,{...b,up:b.close>=b.open,approximate:false}]));
+  const all = total ? trendDays(series) : calendarDays(series?.points ?? [],prices,bars);
+  if(total && !candles) for(const d of all) d.price=d.candle?.close;
+  const format = (n:number) => scores ? (n>0?"+":"")+n.toFixed(2) : total ? cap(n) : pressure ? n.toFixed(2)+"%"
     : (metric?.unit==="index"?"":"$")+n.toLocaleString("en-US",{maximumFractionDigits:0});
   if (!all.length) {
     root.textContent = "Dated history is unavailable for this strategy.";
@@ -22,12 +27,12 @@ export function drawStrategyHistory(root:HTMLElement, id:Strategy, series:Workbo
   }
   const ranges = document.querySelectorAll<HTMLButtonElement>("[data-windows] button");
   const first = all.find(d=>d.score !== null);
-  const last = all.findLast(d=>d.candle);
+  const last = all.findLast(d=>d.candle || d.price!==undefined);
   function render(button:HTMLButtonElement) {
     ranges.forEach(b=>b.setAttribute("aria-pressed", String(b===button)));
     const days = all.slice(-Number(button.dataset.days));
     const count = days.length;
-    const values = days.flatMap(d=>d.candle ? [d.candle.high,d.candle.low] : d.price ?? []);
+    const values = days.flatMap(d=>candles && d.candle ? [d.candle.high,d.candle.low] : d.price ?? []);
     const max = scores ? 1 : values.length ? Math.max(...values) : 1;
     const min = scores ? -1 : values.length ? Math.min(...values) : 0;
     const span = Math.max(max-min, max*.02);
@@ -41,10 +46,10 @@ export function drawStrategyHistory(root:HTMLElement, id:Strategy, series:Workbo
     }).join("") : '<div class="sniper-missing">Price history unavailable for this range.</div>';
     let line = "";
     const cells = days.map(({score,candle,price},i)=>{
-      if (price !== undefined) line += (line?"L":"M")+(i+.5)+" "+y(price);
+      if (!candles && price !== undefined) line += (line?"L":"M")+(i+.5)+" "+y(price);
       const bar = scores && score!==null ?
         `<rect x="${i+.06}" y="${Math.min(y(score),y(0))}" width=".88" height="${Math.max(.6,Math.abs(y(score)-y(0)))}" fill="currentColor" opacity=".78"/>` : "";
-      const candleSvg = candle ? `<g fill="${candle.up?"#26b9aa":"#fa646e"}">
+      const candleSvg = candles && candle ? `<g fill="${candle.up?"#26b9aa":"#fa646e"}">
         <rect x="${i+.45}" y="${y(candle.high)}" width=".1" height="${y(candle.low)-y(candle.high)}"/>
         <rect x="${i+.15}" y="${y(Math.max(candle.open,candle.close))}" width=".7" height="${Math.max(.35,Math.abs(y(candle.open)-y(candle.close)))}"/></g>` : "";
       return `<g class="${tone(score)}"><rect x="${i}" width="1" height="100" fill="currentColor" opacity="${score===null?0:.065}"/>
@@ -68,9 +73,9 @@ export function drawStrategyHistory(root:HTMLElement, id:Strategy, series:Workbo
         <div class="sniper-cursor"><i></i></div>
         <div class="sniper-ticks">${ticks}</div>
       </div>
-      <div class="trend-labels"><span class="risk-positive">Risk-on</span><span class="risk-negative">Risk-off</span><span class="risk-empty">No signal</span>
+      <div class="trend-labels"><span class="risk-positive">${pressure?"Easing":"Risk-on"}</span><span class="risk-negative">${pressure?"Tightening":"Risk-off"}</span>${pressure?'<span class="pressure-neutral">Neutral</span>':""}<span class="risk-empty">No signal</span>
         <small>${run}</small></div>
-      <div class="sniper-source">${scores ? "Published scores · Risk-on ≥ 0 · Risk-off < 0" : !total ? "Daily prices · Signals shown on recorded dates only" : approx ? 'Approximate candles from a <a href="https://www.tradingview.com/symbols/TOTALES/" target="_blank" rel="noopener noreferrer">TradingView snapshot ↗</a> · Dec 29, 2026' : 'Daily TOTALES · USD'}${last && last.date < days.at(-1)!.date ? " · Last candle " + short(last.date) : ""}</div>`;
+      <div class="sniper-source">${scores ? (pressure?"Pressure score · Tightening below −0.25 · Easing above +0.25":"Published scores · Risk-on ≥ 0 · Risk-off < 0") : !total ? (pressure?"10-year Treasury yield":"Daily "+(candles?"candles":"closes"))+" · Signals on recorded dates only" : approx ? 'Approximate TOTALES from a <a href="https://www.tradingview.com/symbols/TOTALES/" target="_blank" rel="noopener noreferrer">TradingView snapshot ↗</a> · Dec 29, 2026' : 'Daily TOTALES · USD'}${last && last.date < days.at(-1)!.date ? " · Last quote " + short(last.date) : ""}</div>`;
     if (!total && !scores && metric) root.querySelector(".sniper-source")!.append(" · "+metric.source);
     const plot = root.querySelector<HTMLElement>(".sniper-plot")!;
     const cursor = plot.querySelector<HTMLElement>(".sniper-cursor")!;
@@ -82,7 +87,13 @@ export function drawStrategyHistory(root:HTMLElement, id:Strategy, series:Workbo
       const {date,score,candle,price:quote} = days[selected]!;
       const label = short(date)+", "+date.slice(0,4);
       const risk = state(score) + (score === null ? "" : " · "+(score>0?"+":"")+score.toFixed(2));
-      const price = scores ? "Model score" : quote!==undefined ? format(quote) : !total ? "No price" : candle ? "TOTALES "+(candle.approximate?"≈ ":"")+cap(candle.close) : "No candle";
+      const close=quote??candle?.close;
+      const prefix=total?"TOTALES ":pressure?"10Y ":"";
+      let price=scores?"Model score":close!==undefined?prefix+(candle?.approximate?"≈ ":"")+format(close):"No quote";
+      if(!scores && close===undefined){
+        const prior=days.slice(0,selected).findLast(d=>d.price!==undefined || d.candle);
+        if(prior) price="Prior · "+short(prior.date)+" · "+prefix+(prior.candle?.approximate?"≈ ":"")+format(prior.price??prior.candle!.close);
+      }
       const value = readout.querySelector("strong")!;
       value.className = tone(score);
       value.textContent = risk;

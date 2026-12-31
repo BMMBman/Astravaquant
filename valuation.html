@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="AstravaQuant valuation model with standardized readings, source workbook links, and dated forward-testing history."
+      content="Daily Bitcoin on-chain valuation using supply in profit, holder cost basis, spending and mining data."
     />
     <title>AstravaQuant Valuation | Standardized Value Score</title>
     <link rel="icon" href="assets/astravaquant-favicon-temporary.svg" type="image/svg+xml" />
@@ -33,9 +33,15 @@
 
     <main>
       <section class="desk-wrap desk-title">
-        <div><p class="desk-label">17 inputs · Bitcoin</p><h1>Bitcoin valuation</h1></div>
-        <div class="desk-actions"><a href="index.html#value">View replay</a><a href="valuation-methodology.html">Methodology</a><a class="desk-primary" href="backtesting.html?model=bitcoin-valuation">Run backtest ↗</a></div>
+        <div><p class="desk-label" data-value-heading>On-chain · Daily</p><h1>Bitcoin valuation</h1></div>
+        <div class="desk-actions"><a href="valuation.html" data-chain-link>On-chain</a><a href="valuation.html?view=workbook" data-workbook-link>17-input workbook</a><a href="valuation-methodology.html">Methodology ↗</a></div>
       </section>
+
+      <div class="desk-wrap chain-value" data-chain-root>
+        <div class="desk-box chain-loading" role="status">Checking the latest completed Bitcoin day…</div>
+      </div>
+      <div data-workbook-root hidden>
+        <div class="desk-wrap desk-actions"><a href="backtesting.html?model=bitcoin-valuation">Backtest workbook scores ↗</a></div>
 
       <section class="aq-page-section valuation-command-section">
         <div class="shell shell-narrow">
@@ -141,6 +147,7 @@
 
         </div>
       </section>
+      </div>
     </main>
 
     <footer class="aq-footer">

@@ -220,3 +220,11 @@
   .zone-item b { font-size:12px; }
   .zone-item span { font-size:10px; }
 }
+.pressure-neutral {color:#e3c47e}
+@media(max-width:620px) {
+  .trend-live [data-trend-now] strong {white-space:normal;font-size:12px}
+  .trend-live [data-trend-now] {max-width:47%;flex-shrink:0}
+  .trend-labels {justify-content:flex-start;gap:6px 12px;font-size:11px}
+  .trend-controls [role=group] {flex-wrap:wrap}
+  .trend-controls [data-windows] {margin-left:auto}
+}

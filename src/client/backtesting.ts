@@ -82,7 +82,7 @@ function coreSeries(series: WorkbookScoreSeries): BacktestSeries {
   const isMrpi = series.id === "mrpi";
   return {
     ...series,
-    label: isMrpi ? "10US Treasury Module" : sniperModel(series.id)?.name ?? series.label,
+    label: isMrpi ? "10-Year Treasury" : sniperModel(series.id)?.name ?? series.label,
     extent: [-1, 1],
     defaultThresholds: [-0.25, 0.25],
     thresholdStep: 0.05,
@@ -96,7 +96,7 @@ function coreSeries(series: WorkbookScoreSeries): BacktestSeries {
 function valuationSeries(dashboard: BitcoinValuationDashboard): BacktestSeries {
   return {
     id: "bitcoin-valuation",
-    label: "Bitcoin Valuation",
+    label: "Bitcoin Valuation · 17-input workbook",
     sourceTab: "BTC SDCA / Forward Testing",
     status: dashboard.history.length ? "ready" : "unavailable",
     message: dashboard.historyMessage,

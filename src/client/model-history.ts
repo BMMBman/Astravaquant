@@ -55,7 +55,7 @@ function modelDisplayName(signal: Pick<WorkbookModelSignal, "id" | "name">): str
   if (signal.id === "mtpi") return "Medium Term Trend";
   if (signal.id === "liquiditytpi") return "Liquidity Trend TPI";
   if (signal.id === "ltpi") return "Long-Term Trend";
-  if (signal.id === "mrpi") return "10US Treasury Module";
+  if (signal.id === "mrpi") return "10-Year Treasury";
   return signal.name;
 }
 

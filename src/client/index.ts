@@ -32,7 +32,16 @@ if (document.querySelector("[data-backtesting-page]")) {
 }
 
 if (document.querySelector("[data-valuation-page]")) {
-  void import("./valuation.js").then(({ bootValuation }) => bootValuation());
+  const workbookView=new URLSearchParams(location.search).get("view")==="workbook";
+  document.querySelector<HTMLElement>("[data-chain-root]")!.hidden=workbookView;
+  document.querySelector<HTMLElement>("[data-workbook-root]")!.hidden=!workbookView;
+  const active=document.querySelector(workbookView?"[data-workbook-link]":"[data-chain-link]")!;
+  active.classList.add("desk-primary");
+  active.setAttribute("aria-current","page");
+  if(workbookView){
+    document.querySelector("[data-value-heading]")!.textContent="Workbook · 17 inputs";
+    void import("./valuation.js").then(({bootValuation})=>bootValuation());
+  }else void import("./chain-value.js").then(({bootChainValue})=>bootChainValue());
 }
 
 if (document.querySelector("[data-onchain-page]")) {

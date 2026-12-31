@@ -77,7 +77,7 @@ function renderSummary(dashboard: BitcoinValuationDashboard): void {
   setText("[data-inverse-score]", formatScore(dashboard.invertedScore));
   setText("[data-inverse-state]", dashboard.invertedState?.toUpperCase() ?? "Unavailable");
   const status = document.querySelector<HTMLElement>("[data-valuation-status]");
-  if (status) status.innerHTML = `<i></i> ${dashboard.status === "ready" ? "Live workbook" : dashboard.status === "partial" ? "Partial workbook" : "Feed unavailable"}`;
+  if (status) status.innerHTML = `<i></i> ${dashboard.status === "ready" ? "Workbook snapshot" : dashboard.status === "partial" ? "Partial workbook" : "Feed unavailable"}`;
   status?.classList.toggle("is-unavailable", dashboard.status === "unavailable");
 
   const instrument = document.querySelector<HTMLElement>("[data-valuation-instrument]");

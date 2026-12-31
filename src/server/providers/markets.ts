@@ -58,7 +58,7 @@ interface YahooChartResponse {
         regularMarketTime?: number;
       };
       timestamp?: number[];
-      indicators?: { quote?: Array<{ close?: Array<number | null> }> };
+      indicators?: { quote?: Array<Partial<Record<"open"|"high"|"low"|"close", Array<number|null>>>> };
     }>;
   };
 }
@@ -627,12 +627,19 @@ export class PublicMarketProvider {
     );
     const result = ((await response.json()) as YahooChartResponse).chart?.result?.[0];
     const timestamps = result?.timestamp ?? [];
-    const closes = result?.indicators?.quote?.[0]?.close ?? [];
+    const quote = result?.indicators?.quote?.[0];
+    const closes = quote?.close ?? [];
     const points = timestamps.flatMap((timestamp, index) => {
       const value = closes[index];
       return Number.isFinite(timestamp) && typeof value === "number" && Number.isFinite(value)
         ? [{ timestamp: new Date(timestamp * 1_000).toISOString(), value }]
         : [];
+    });
+    const candles = timestamps.flatMap((time,i)=>{
+      const open=quote?.open?.[i], high=quote?.high?.[i], low=quote?.low?.[i], close=closes[i];
+      if (open==null || high==null || low==null || close==null || ![time,open,high,low,close].every(Number.isFinite)
+        || low<=0 || high<Math.max(open,close) || low>Math.min(open,close)) return [];
+      return [{date:new Date(time*1000).toISOString().slice(0,10),open,high,low,close}];
     });
     const currentValue = result?.meta?.regularMarketPrice ?? points.at(-1)?.value;
     if (currentValue === undefined || !Number.isFinite(currentValue)) throw new Error(`Yahoo Finance returned no ${symbol} price.`);
@@ -649,6 +656,7 @@ export class PublicMarketProvider {
       changeType: "percent",
       asOf,
       frequency: "Live / delayed snapshot",
+      ...(candles.length ? {candles} : {}),
       source: "Yahoo Finance",
       sourceUrl: `https://finance.yahoo.com/quote/${encodeURIComponent(symbol)}/`,
       historyStatus: points.length > 1 ? "ready" : "unavailable",

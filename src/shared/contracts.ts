@@ -388,6 +388,7 @@ export interface MarketPoint {
 }
 
 export interface MarketMetric {
+  candles?: MarketCapBar[];
   id: MarketMetricId;
   label: string;
   status: "ready" | "unavailable";

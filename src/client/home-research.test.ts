@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { bitcoinStudy, zoneIndex } from "./home-research.js";
-import { state, strategyId, strategyReading } from "./home-strategies.js";
+import { signalLabel, signalTone, state, strategyId, strategyReading } from "./home-strategies.js";
 import { calendarDays } from "./totales-history.js";
 import type { WorkbookDashboard } from "../shared/contracts.js";
 
@@ -23,7 +23,11 @@ it("distinguishes missing days from a zero signal and never places TOTALES on an
   const days=calendarDays([{date:"2026-12-28",score:0}],new Map([["2026-12-30",45000]]));
   expect(days.map(d=>state(d.score))).toEqual(["Risk-on","No signal","No signal"]);
   expect(days[2]).toMatchObject({price:45000,candle:undefined});
-  expect(strategyId("mrpi")).toBe("sniper1d");
+  expect(strategyId("mrpi")).toBe("mrpi");
+  expect(signalLabel("mrpi",-1)).toBe("Strong tightening");
+  expect(signalLabel("mrpi",-.25)).toBe("Neutral");
+  expect(signalTone("mrpi",.25)).toBe("pressure-neutral");
+  expect(signalLabel("mtpi",-.25)).toBe("Risk-off");
   expect(strategyId("ndx6d")).toBe("ndx6d");
 });
 it("uses the newest dated score for the selected strategy and ignores manual fallback",()=>{

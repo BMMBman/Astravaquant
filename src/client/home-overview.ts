@@ -1,11 +1,11 @@
+import { delayedValue, valueBand, type ChainValue } from "../shared/chain-value.js";
 import { drawStrategyHistory } from "./sniper-chart.js";
 import { isNewSniper, sniperModel } from "../shared/sniper.js";
-import { strategyId, strategyIds, strategies, strategyReading, marketFor, state, tone, type Strategy } from "./home-strategies.js";
+import { strategyId, strategyIds, strategies, strategyReading, marketFor, signalLabel, signalTone, type Strategy } from "./home-strategies.js";
 import { renderBitcoin } from "./home-research.js";
 import { publicModel, requestedModel } from "./model-links.js";
 import { drawSeries } from "./series-chart.js";
 import type {
-  BitcoinValuationDashboard,
   MarketDashboard,
   WorkbookDashboard,
   WorkbookSignalSnapshot,
@@ -48,11 +48,12 @@ function renderTape(markets: MarketDashboard | null): void {
 
 function renderChart(root:HTMLElement,series:WorkbookScoreSeries):void {
   const points = series.points;
+  const pressure = series.id==="mrpi";
   const observations = [...points].reverse().map(point=>`<li><time>${escapeHtml(formatDate(point.date))}</time><strong>${formatScore(point.score)}</strong></li>`).join("");
-  root.innerHTML = `<div data-plot></div><div class="aq-history-legend"><span class="is-positive">Risk-on ≥ 0</span><span class="is-negative">Risk-off &lt; 0</span><small>${points.length} observations</small></div>
+  root.innerHTML = `<div data-plot></div><div class="aq-history-legend"><span class="is-positive">${pressure?"Easing > +0.25":"Risk-on ≥ 0"}</span><span class="is-negative">${pressure?"Tightening < −0.25":"Risk-off &lt; 0"}</span><small>${points.length} observations</small></div>
     <details class="aq-history-observations"><summary>View dated observations</summary><ol>${observations}</ol></details>`;
   drawSeries(root.querySelector<HTMLElement>("[data-plot]")!,points.map(p=>({date:p.date,value:p.score})),
-    {format:formatScore,title:series.label,extent:[-1,1],bands:[0,0]});
+    {format:formatScore,title:series.label,extent:[-1,1],bands:pressure?[-.25,.25]:[0,0]});
 }
 
 export async function bootHomeOverview(): Promise<void> {
@@ -69,25 +70,28 @@ export async function bootHomeOverview(): Promise<void> {
   let mode = "history";
   let workbook: WorkbookDashboard | null = null;
   let markets: MarketDashboard | null = null;
-  let valuation: BitcoinValuationDashboard | null = null;
+  let macro: MarketDashboard | null = null;
+  let valuation: ChainValue | null = null;
   let record = "";
 
   function showChart() {
     const {series,score,date} = strategyReading(selected,workbook);
     const model = strategies[selected];
-    const metric = marketFor(selected,markets);
+    const metric = marketFor(selected,selected==='mrpi'?macro:markets);
     const total = selected==="sniper1d";
     const live = total && mode==="live";
+    const canCandle=total || !!metric?.candles?.length;
     const scores = mode==="score" || (!total && !metric);
+    const candles = mode==="candles" && canCandle;
     daily.querySelector("[data-strategy-title]")!.textContent = model.title;
     daily.querySelector("[data-strategy-scope]")!.textContent = model.scope;
-    daily.querySelector("[data-trend-now]")!.innerHTML = `<strong class="${tone(score)}">${state(score)} · ${formatScore(score)}</strong>
+    daily.querySelector("[data-trend-now]")!.innerHTML = `<strong class="${signalTone(selected,score)}">${signalLabel(selected,score)} · ${formatScore(score)}</strong>
       <span>${date?formatDate(date):"Date unavailable"}</span>`;
     modes.forEach(b=>{
       const key = b.dataset.mode;
-      b.hidden = key==="live" ? !total : key==="history" && !total && !metric;
-      b.setAttribute("aria-pressed",String((scores?"score":mode)===key));
-      if (key==="history") b.textContent = total ? "TOTALES" : "Price";
+      b.hidden = key==="live" ? !total : key==="candles" ? !canCandle : key==="history" && !total && !metric;
+      b.setAttribute("aria-pressed",String((scores?"score":live?"live":candles?"candles":"history")===key));
+      if (key==="history") b.textContent = total ? "TOTALES line" : selected==="mrpi"?"Yield line":"Price line";
     });
     daily.querySelector<HTMLElement>(".tradingview-widget-container")!.hidden = !live;
     plot.hidden = daily.querySelector<HTMLElement>("[data-windows]")!.hidden = live;
@@ -104,15 +108,15 @@ export async function bootHomeOverview(): Promise<void> {
       daily.dispatchEvent(new Event("show-totales"));
       return;
     }
-    const key = JSON.stringify([selected,scores,series, scores ? null : metric?.points]);
+    const key = JSON.stringify([selected,scores,candles,series, scores ? null : candles?metric?.candles:metric?.points]);
     if (record!==key) {
       record=key;
-      drawStrategyHistory(plot,selected,series,scores,metric);
+      drawStrategyHistory(plot,selected,series,scores,metric,candles);
     }
   }
 
   function pick(id:Strategy, updateUrl=true) {
-    if (id!==selected || (updateUrl && mode==="live")) mode="history";
+    if ((id!==selected && mode!=="candles") || (updateUrl && mode==="live")) mode="history";
     selected=id;
     picker.value=id;
     if (updateUrl) {
@@ -135,10 +139,11 @@ export async function bootHomeOverview(): Promise<void> {
 
   function renderMonitor() {
     const readings = strategyIds.map(id=>({id,...strategyReading(id,workbook)}));
-    const on = readings.filter(r=>r.score!==null && r.score>=0).length;
-    const off = readings.filter(r=>r.score!==null && r.score<0).length;
-    counts.innerHTML = `<span class="risk-positive">${on} risk-on</span><span class="risk-negative">${off} risk-off</span><small>${readings.length-on-off ? (readings.length-on-off)+" missing" : "Latest readings"}</small>`;
-    const options = readings.map(({id,score})=>`<option value="${id}">${strategies[id].name} · ${state(score)}</option>`).join("");
+    const risk=readings.filter(r=>r.id!=="mrpi");
+    const on = risk.filter(r=>r.score!==null && r.score>=0).length;
+    const off = risk.filter(r=>r.score!==null && r.score<0).length;
+    counts.innerHTML = `<span class="risk-positive">${on} risk-on</span><span class="risk-negative">${off} risk-off</span><small>${risk.length-on-off ? (risk.length-on-off)+" missing" : "Latest readings"}</small>`;
+    const options = readings.map(({id,score})=>`<option value="${id}">${strategies[id].name} · ${signalLabel(id,score)}</option>`).join("");
     if (picker.innerHTML!==options) picker.innerHTML=options;
     picker.value=selected;
     const keep = snapshot.querySelector("button:focus")?.getAttribute("data-home-history-series");
@@ -147,8 +152,8 @@ export async function bootHomeOverview(): Promise<void> {
       const recent = isNewSniper(id,series?.points[0]?.date);
       return `<button type="button" data-home-history-series="${id}" aria-pressed="${id===selected}">
         <span><b class="${sniperModel(id)?"sniper-name":""}">${id==="sniper1d"?"TOTALES 1D Sniper":model.name}</b>${recent?'<span class="sniper-new">New</span>':""}
-        <small>${formatDate(date)}</small></span><span class="${tone(score)}">${state(score)}<small>${formatScore(score)}</small></span></button>`;
-    }).join("") + `<a href="valuation.html"><div>BTC valuation composite<small>${formatDate(valuation?.workbookUpdatedLabel)}</small></div><div>${formatScore(valuation?.score??null,"σ")}<small>${escapeHtml(valuation?.state??"Unavailable")}</small></div></a>`;
+        <small>${formatDate(date)}</small></span><span class="${signalTone(id,score)}">${signalLabel(id,score)}<small>${formatScore(score)}</small></span></button>`;
+    }).join("") + `<a href="valuation.html"><div>BTC on-chain value<small>${formatDate(valuation?.asOf)}</small></div><div>${valuation?valuation.score.toFixed(1)+"/100":"--"}<small>${valuation?delayedValue(valuation.asOf)?"Delayed":valueBand(valuation.score):"Unavailable"}</small></div></a>`;
     if (keep) snapshot.querySelector<HTMLButtonElement>(`[data-home-history-series="${keep}"]`)?.focus({preventScroll:true});
   }
   summary.innerHTML = strategyIds.map(id=>`<button type="button" data-home-history-series="${id}" class="${sniperModel(id)?"sniper-name":""}">${strategies[id].name}</button>`).join("");
@@ -175,13 +180,17 @@ export async function bootHomeOverview(): Promise<void> {
   let lastRefresh = 0;
   async function refresh() {
     lastRefresh = Date.now();
-    void request<MarketDashboard>("/api/markets").then(renderTape);
+    void request<MarketDashboard>("/api/markets").then(data=>{
+      macro=data;
+      renderTape(data);
+      if (workbook && selected==="mrpi") showChart();
+    });
     void request<MarketDashboard>("/api/backtest-prices").then(data=>{
       markets=data;
       renderBitcoin(data?.metrics.find(m=>m.id==="bitcoin"));
       if (workbook) showChart();
     });
-    void request<BitcoinValuationDashboard>("/api/valuation").then(data=>{
+    void request<ChainValue>("/api/onchain-valuation").then(data=>{
       valuation=data;
       if (workbook) renderMonitor();
     });

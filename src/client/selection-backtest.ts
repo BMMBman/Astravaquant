@@ -32,7 +32,7 @@ export async function bootSelectionTest(key:Universe, priceTask:Promise<MarketDa
   el(".lab-filters div > span").textContent="Comparison window";
   el("[data-backtest-periods]").setAttribute("aria-label","Comparison window");
   el("[data-settings]").textContent="Methodology";
-  el("#assumptions").innerHTML=`<p>Both lines start at the same balance on the first shared date. The strategy tracks the relative change in TylerCole’s Best Asset Equity plot on the daily TOTALES chart. Buy &amp; hold tracks the selected asset’s closing price. Only completed dates common to both series are included. Index returns exclude dividends. The study’s internal costs and execution rules are unverified. No extra fees are applied. This is a historical model comparison, not a record of trades or an independent forward test.</p>`;
+  el("#assumptions").innerHTML=`<p>Troy Pulli’s Optimal Asset Selection compares the growth of your starting capital with buying and holding your chosen benchmark over the same dates.</p>`;
   el(".lab-record").innerHTML='<h2>Data notes</h2><div data-proof></div><a href="models.html#rotation">View selection tables ↗</a>';
   wait.textContent="Matching the chart export with benchmark prices…";
   let capital=STARTING_CAPITAL;
@@ -82,7 +82,7 @@ export async function bootSelectionTest(key:Universe, priceTask:Promise<MarketDa
     el("[data-risk]").innerHTML=`<table><thead><tr><th></th><th>Strategy</th><th>Hold</th></tr></thead><tbody>
       ${stats.map(([label,a,b])=>`<tr><th scope="row">${label}</th><td>${a}</td><td>${b}</td></tr>`).join("")}
       </tbody></table><p>Drawdown measures the largest drop from a previous peak on shared dates.</p>`;
-    el("[data-proof]").innerHTML=`<p>${key==="crypto"?"Optimal Asset Selection":"Crypto Stock Selection"} · TylerCole</p>
+    el("[data-proof]").innerHTML=`<p>${key==="crypto"?"Optimal Asset Selection":"Crypto Stock Selection"} · TradingView study</p>
       <p>Chart history through ${stamp(data.history.at(-1)!.date)}. ${key==="equities"?"This study moves on weekends. Its returns may include changes outside stock market hours.":"Flat periods in the study are preserved."}</p><p>Model results only. Costs and fills are unverified.</p>`;
   }
   series.onchange=()=>{

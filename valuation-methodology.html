@@ -32,15 +32,19 @@
         <div class="shell shell-wide aq-hero-copy reveal">
           <p class="aq-kicker">Methodology / Valuation</p>
           <h1 class="aq-page-title">Valuation.</h1>
-          <p class="aq-lead">
-            The current valuation system uses standardized measurements to determine how far
-            current conditions sit from their historical distribution.
-          </p>
-          <p class="aq-lead">
-            Valuation answers a different question than trend or regime: it describes
-            relative historical condition rather than short-term direction or broader
-            environmental state.
-          </p>
+          <p class="aq-lead">The daily on-chain score measures relative value from Bitcoin network data. The 17-input workbook and six-day BTC price Z-score remain separate models.</p>
+        </div>
+      </section>
+      <section class="aq-page-section">
+        <div class="shell shell-wide">
+          <article class="aq-panel">
+            <h2>On-chain valuation · v1</h2>
+            <p>Each completed UTC day uses the share of supply in profit, net unrealized profit/loss, short-term holder MVRV, AVIV, seven-day SOPR and the Puell multiple. Each contributes one sixth of the score.</p>
+            <p>For each reading we count the percentage of the preceding 1,460 days with a higher reading. Ties count half. A score of 80 means the input was lower than most of its recent history. The average of the six scores ranges from 0 to 100. Higher readings indicate greater relative value under this model. They are not probabilities or forecasts.</p>
+            <p>The five bands start at 0, 20, 40, 60 and 80. The historical chart recalculates each day using only preceding observations. The live page checks for new data every five minutes. Missing inputs never receive substitute values.</p>
+            <p>Data from <a href="https://bitview.space/">Bitview (bitview.space)</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. AstravaQuant calculates historical ranks, averages and charts. <a href="valuation.html">View on-chain valuation ↗</a></p>
+          </article>
+          <h2 class="aq-spacer-top">17-input workbook</h2>
         </div>
       </section>
 

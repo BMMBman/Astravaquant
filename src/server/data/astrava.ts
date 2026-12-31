@@ -87,7 +87,7 @@ export const researchLibrary: Omit<PersonalizedResearch, "relevance">[] = [
   {
     id: "eth-btc-relative-strength",
     title: "ETH / BTC Relative Strength",
-    summary: "The relative-strength workspace is prepared for the first ETH/BTC ratio feed without publishing placeholder signals.",
+    summary: "The relative-strength model is awaiting its first ETH/BTC ratio reading.",
     href: "research.html#relative-strength",
     symbols: ["ETH", "WETH", "BTC", "WBTC"]
   }

@@ -1,6 +1,26 @@
+import { researchModels } from "./src/shared/model-metadata.ts";
+import { publicModel } from "./src/client/model-links.ts";
+
 document.documentElement.classList.add("js");
 if (document.body) {
 document.body.classList.add("js");
+
+const guideLinks = [...document.querySelectorAll(".ref-index a")];
+if (guideLinks.length) {
+  const sections = guideLinks.map(link => document.getElementById(link.hash.slice(1)));
+  let current;
+  const updateGuide = () => {
+    const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+    const index = atEnd ? sections.length - 1 : Math.max(0, sections.findLastIndex(section => section.getBoundingClientRect().top <= 110));
+    if (current === guideLinks[index]) return;
+    current?.removeAttribute("aria-current");
+    current = guideLinks[index];
+    current.setAttribute("aria-current", "location");
+  };
+  updateGuide();
+  window.addEventListener("scroll", updateGuide, {passive:true});
+  window.addEventListener("resize", updateGuide);
+}
 
 const command = document.querySelector("[data-command]");
 if (command) {
@@ -10,22 +30,19 @@ if (command) {
   document.body.append(dialog);
   const entries = [
     ...Array.from(document.querySelectorAll(".desk-header a:not(.desk-brand)"), a => [a.textContent,a.href]),
-    ["Medium Term Trend","models.html?model=medium-term-trend"], ["Total Crypto Market Cap 1D Sniper · Daily trend","models.html?model=sniper1d"],
-    ["Bitcoin · BTC 6D Sniper · Long-term trend","models.html?model=btc6d"], ["Ethereum · ETH 6D Sniper · Long-term trend","models.html?model=eth6d"],
-    ["Nasdaq 100 · NDX 6D Sniper · Long-term trend","models.html?model=ndx6d"], ["Long-Term Trend","models.html?model=ltpi"],
-    ["Liquidity Trend","models.html?model=liquiditytpi"], ["Treasury rates","models.html?model=mrpi"],
+    ...Object.values(researchModels).map(model => [model.name, "models.html?model="+publicModel(model.id), model.benchmark+" "+model.description]),
     ["Optimal Asset Selection","models.html#rotation"], ["Checkonchain charts","onchain.html#library"],
-    ["Methodology","methodology.html"], ["Research archive","archive.html"], ["About","about.html"]
+    ["Research methodology","methodology.html"], ["Research archive","archive.html"], ["About Troy Pulli","about.html"],
+    ["Terms of use · Risk disclosures and disclaimer","terms.html"], ["Privacy policy · Cookies and wallet data","privacy.html"]
   ];
   const field = dialog.querySelector("input");
   const results = dialog.querySelector("nav");
   function matchPages() {
     results.replaceChildren();
-    for (const [title, url] of entries) {
-      if (!field.value.trim().toLowerCase().split(/\s+/).every(word => title.toLowerCase().includes(word))) continue;
+    for (const [title, url, keywords = ""] of entries) {
+      if (!field.value.trim().toLowerCase().split(/\s+/).every(word => (title+" "+keywords).toLowerCase().includes(word))) continue;
       const link = document.createElement("a");
       link.textContent = title;
-      if (title.includes("Sniper")) link.classList.add("sniper-name");
       link.href = url;
       link.onclick = () => dialog.close();
       results.append(link);

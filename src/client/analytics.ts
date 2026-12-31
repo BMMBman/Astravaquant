@@ -34,7 +34,7 @@ export function initializeAnalytics(): void {
     const href = link.getAttribute("href") ?? "";
     if (href.startsWith("research-") || href.includes("buildthebrief.com")) {
       trackProductEvent("research_opened", {
-        destination: href.includes("buildthebrief.com") ? "build-the-brief" : href.replace(".html", "")
+        destination: href.includes("buildthebrief.com") ? "build-the-brief" : link.pathname.replace(/^\//,"").replace(".html", "")
       });
     }
   });

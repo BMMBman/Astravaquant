@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="AstravaQuant 10US Treasury Module methodology." />
-    <title>10US Treasury Module | AstravaQuant Methodology</title>
+    <meta name="description" content="AstravaQuant Mortgage Rate Pressure Index methodology." />
+    <title>Mortgage Rate Pressure Index | AstravaQuant Methodology</title>
     <link rel="icon" href="assets/astravaquant-favicon-temporary.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="public-redesign.css" />
     <link rel="stylesheet" href="brand.css" />
@@ -30,12 +30,10 @@
     <main>
       <section class="aq-hero">
         <div class="shell shell-wide aq-hero-copy reveal">
-          <p class="aq-kicker">Methodology / 10US Treasury Module</p>
-          <h1 class="aq-page-title">10US Treasury Module.</h1>
+          <p class="aq-kicker">Methodology / Mortgage Rate Pressure Index</p>
+          <h1 class="aq-page-title">Mortgage Rate Pressure Index.</h1>
           <p class="aq-lead">
-            The 10US Treasury Module is a systematic framework designed to measure directional pressure in
-            mortgage-rate conditions. It is framed as a pressure or regime measure rather
-            than a direct mortgage-rate prediction.
+            The Mortgage Rate Pressure Index (MRPI) uses the U.S. 10-year Treasury yield to track weekly tightening and easing pressure on mortgage rates.
           </p>
         </div>
       </section>
@@ -51,7 +49,7 @@
               <div class="aq-definition-item">
                 <strong>Inputs</strong>
                 The current public parser validates six weekly TNX criteria from the
-                `Weekly LPI` workbook.
+                Weekly LPI workbook.
               </div>
             </div>
 
@@ -67,23 +65,22 @@
             <div class="aq-definition-grid aq-spacer-top">
               <div class="aq-definition-item">
                 <strong>Signal Construction</strong>
-                The app reads the published `TNX Regime Score`, independently recomputes the
+                The app reads the published TNX Regime Score, independently recomputes the
                 arithmetic mean of the available criteria, and warns if the two differ by
-                more than `0.01`.
+                more than 0.01.
               </div>
               <div class="aq-definition-item">
                 <strong>Normalization</strong>
-                The 10US Treasury Module is published on a `-1.00` to `+1.00` scale. Negative values indicate
+                The Mortgage Rate Pressure Index is published on a -1.00 to +1.00 scale. Negative values indicate
                 tightening pressure. Positive values indicate easing pressure.
               </div>
               <div class="aq-definition-item">
                 <strong>Regimes</strong>
-                `-1.00 to -0.75` Strong Tightening, `-0.75 to below 0` Tightening,
-                `0` No signal, `above 0 to below +0.75` Easing, `+0.75 to +1.00` Strong Easing.
+                Negative scores indicate tightening and positive scores indicate easing. At −0.75 or below, tightening is strong. At +0.75 or above, easing is strong. Zero means no signal.
               </div>
               <div class="aq-definition-item">
                 <strong>Update Frequency</strong>
-                The public site reads bounded ranges from the `Weekly LPI` workbook and
+                The public site reads bounded ranges from the Weekly LPI workbook and
                 refreshes the normalized output every five minutes by default.
               </div>
               <div class="aq-definition-item">
@@ -93,14 +90,13 @@
               </div>
               <div class="aq-definition-item">
                 <strong>Interpretation</strong>
-                The 10US Treasury Module measures directional pressure or regime. It should not be described as a
-                predictor of mortgage rates with certainty.
+                A change in the index does not tell you the rate a lender will offer. See the <a href="methodology.html#mortgage-rate-pressure">research guide</a> for the difference between futures and yields.
               </div>
             </div>
 
             <div class="aq-note-callout aq-spacer-top">
               <span>Interpretation boundary</span>
-              <strong>The 10US Treasury Module is an educational pressure framework. It does not predict a specific mortgage rate, recommend a rate lock, or provide individualized mortgage guidance.</strong>
+              <strong>The Mortgage Rate Pressure Index is an educational pressure framework. It does not predict a specific mortgage rate, recommend a rate lock, or provide individualized mortgage guidance.</strong>
             </div>
           </article>
         </div>
@@ -109,7 +105,7 @@
 
     <footer class="aq-footer">
       <div class="shell footer-inner">
-        <p>The 10US Treasury Module measures pressure, not certainty.</p>
+        <p>Independent research on Treasury yields and mortgage rates.</p>
         <div class="footer-links">
           <a href="models.html">Models</a>
           <a href="research-mortgage-pressure.html">Research Note</a>

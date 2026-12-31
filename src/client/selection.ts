@@ -47,7 +47,7 @@ export function bootSelection(root:HTMLElement) {
         <small>${matched[0]!.date} → ${last.date}</small></div>` :
         (prices===undefined?"Matching chart dates…":"Benchmark comparison unavailable.");
       plot(matched,"equity",STARTING_CAPITAL);
-      chart.lastElementChild!.innerHTML=`<span>Study export through ${data.history.at(-1)?.date??"—"} · Hypothetical · Costs unverified${selected==="equities"?" · Includes off-hours moves":""}</span><a href="backtesting.html?model=selection-${selected}">Customize backtest ↗</a>`;
+      chart.lastElementChild!.innerHTML=`<span>Study export through ${data.history.at(-1)?.date??"—"} · Hypothetical · Costs unverified${selected==="equities"?" · Includes off-hours moves":""} · <a href="terms.html#performance">Simulation risks</a></span><a href="backtesting.html?model=selection-${selected}">Customize backtest ↗</a>`;
       if(prices===undefined && !pending) {
         pending=true;
         void loadPrices().then(result=>{pending=false;prices=result;render();});

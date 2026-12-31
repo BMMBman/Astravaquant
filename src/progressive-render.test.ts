@@ -84,7 +84,8 @@ describe("progressive page rendering", () => {
     expect(html).not.toContain("Performance, with context.");
     expect(html).toContain("data-home-forward-summary");
     expect(html).toContain("Forward-test history");
-    expect(html).toContain('href="research-terminal.html"');
+    expect(html).not.toContain('href="research-terminal.html"');
+    expect(html).toContain('href="terms.html"');
   });
 
   it("keeps the Models directory aligned with the premium research system", () => {

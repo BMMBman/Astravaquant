@@ -12,8 +12,9 @@
     <link rel="stylesheet" href="public-redesign.css" />
     <link rel="stylesheet" href="brand.css" />
     <link rel="stylesheet" href="desk.css" />
+    <link rel="stylesheet" href="reference.css" />
   </head>
-  <body class="aq-site aq-methodology-page">
+  <body class="aq-site aq-reference">
     <header class="site-header desk-header">
       <div class="header-inner">
         <a class="desk-brand" href="index.html"><img src="assets/astravaquant-mark-temporary.svg" alt="" width="30" height="30" />AstravaQuant</a>
@@ -30,173 +31,110 @@
       </div>
     </header>
 
-    <main>
-      <section class="aq-hero">
-        <div class="shell shell-narrow aq-method-shell">
-          <div class="aq-hero-copy reveal">
-            <p class="aq-kicker">Methodology</p>
-            <h1 class="aq-page-title">How the models are built, tested, and interpreted.</h1>
-            <p class="aq-lead">
-              AstravaQuant uses systematic frameworks designed to convert market data into
-              repeatable measurements of trend, liquidity, valuation, and regime.
-            </p>
-            <p class="aq-lead">
-              The objective is not to predict every market movement. The objective is to
-              define market conditions consistently and evaluate how those definitions have
-              behaved historically.
-            </p>
-          </div>
-
-          <nav class="aq-method-nav reveal" aria-label="Methodology sections">
-            <a href="#trend">Trend</a>
-            <a href="#mortgage-rate-pressure">10US Treasury Module</a>
-            <a href="#liquidity-regime">Liquidity / Regime</a>
-            <a href="#valuation">Valuation</a>
-            <a href="#backtesting">Backtesting</a>
-            <a href="#versioning">Versioning</a>
-          </nav>
-        </div>
-      </section>
-
-      <section class="aq-page-section" id="trend">
-        <div class="shell shell-wide">
-          <div class="aq-section-head reveal">
-            <div>
-              <p class="aq-section-label">01</p>
-              <h2>Trend</h2>
+    <main class="reference">
+      <nav class="ref-nav" aria-label="Research guide"><a href="methodology.html" aria-current="page">Methodology</a><a href="about.html">About</a><a href="terms.html">Terms &amp; risks</a><a href="privacy.html">Privacy</a></nav>
+      <div class="ref-intro">
+        <p class="desk-label">Research methodology &nbsp; / &nbsp; <time datetime="2026-12-31">Updated Dec 31, 2026</time></p>
+        <h1>How to read the models</h1>
+        <p>Start with the date and the market. A score describes conditions on that date. A backtest adds rules for when to act, what to hold and how much each trade costs.</p>
+      </div>
+      <div class="ref-layout">
+        <nav class="ref-index" aria-label="On this page">
+          <strong>On this page</strong>
+          <a href="#trend"><span>01</span>Trend models</a>
+          <a href="#mortgage-rate-pressure"><span>02</span>Treasury pressure</a>
+          <a href="#liquidity-regime"><span>03</span>Liquidity</a>
+          <a href="#valuation"><span>04</span>Bitcoin valuation</a>
+          <a href="#selection"><span>05</span>Asset selection</a>
+          <a href="#backtesting"><span>06</span>Backtest rules</a>
+          <a href="#sources"><span>07</span>Data &amp; validation</a>
+          <a href="#versioning"><span>08</span>Research history</a>
+        </nav>
+        <div class="ref-copy">
+          <section id="trend">
+            <h2><span>01</span>Reading a trend signal</h2>
+            <p>The homepage pairs dated workbook scores with a reference market. On the trend scale from −1 to +1, a negative score is <strong class="down">Risk-off</strong> and zero or higher is <strong class="up">Risk-on</strong>. A missing observation shows as <strong>No signal</strong>. The Treasury model has its own scale.</p>
+            <div class="ref-models">
+            <a href="index.html?model=sniper1d"><b>1D</b><span>Total crypto market cap<small>Short-term direction. TOTALES excludes stablecoins.</small></span></a>
+            <a href="index.html?model=medium-term-trend"><b>5D</b><span>Total crypto market cap<small>Medium-term direction with Bitcoin as the price reference.</small></span></a>
+            <a href="index.html?model=ltpi"><b>1W</b><span>Total crypto market cap<small>Long-term structure across Bitcoin and the broader market.</small></span></a>
+            <a href="index.html?model=btc6d"><b>6D</b><span>Bitcoin<small>Long-term BTC trend against the dollar.</small></span></a>
+            <a href="index.html?model=eth6d"><b>6D</b><span>Ethereum<small>Long-term ETH trend against the dollar.</small></span></a>
+            <a href="index.html?model=ndx6d"><b>6D</b><span>Nasdaq-100<small>Long-term direction of the NDX index.</small></span></a>
             </div>
-          </div>
-
-          <div class="aq-method-family-grid">
-            <article class="aq-method-card reveal">
-              <p class="aq-method-index">01 / Trend Following</p>
-              <h3>Trend</h3>
-              <p>
-                The 1D trend model tracks the daily trend in total crypto market cap.
-                The newer 6D trend models track long-term trends in Bitcoin, Ethereum
-                and the Nasdaq-100. See the model directory for dated scores and forward-test history.
-              </p>
-              <div class="aq-method-actions">
-                <a class="button" href="models.html">Open Trend Models</a>
-              </div>
-            </article>
-
-            <article class="aq-method-card reveal" id="mortgage-rate-pressure">
-              <p class="aq-method-index">02 / 10US Treasury Module</p>
-              <h3>10US Treasury Module</h3>
-              <p>
-                The 10US Treasury Module is a separate weekly system anchored to the 10-year Treasury backdrop.
-                Its five published regimes run from Strong Tightening through Neutral to
-                Strong Easing.
-              </p>
-              <div class="aq-method-actions">
-                <a class="button" href="mrpi-methodology.html">Open 10US Treasury Module</a>
-              </div>
-            </article>
-
-            <article class="aq-method-card reveal" id="valuation">
-              <p class="aq-method-index">03 / Valuation</p>
-              <h3>Valuation</h3>
-              <p>
-                The current valuation system averages 17 standardized input readings across
-                fundamental, technical, and sentiment categories. The app publishes the
-                workbook score without converting it into a dollar target.
-              </p>
-              <div class="aq-method-actions">
-                <a class="button" href="valuation-methodology.html">Open Valuation</a>
-              </div>
-            </article>
-          </div>
+            <p>Timeframes identify the model horizon. The workbook can publish readings more frequently. A score of +0.80 describes the model’s direction and strength. It does not mean an 80% chance of a gain. Check the number of observations when comparing the newer 6D models with longer histories.</p>
+            <p>Each calendar day has its own position on the chart. The dashed marker identifies the first recorded signal in the series. Earlier days are unclassified. Candle color shows price movement, while the strip below shows the model state.</p>
+          </section>
+          <section id="mortgage-rate-pressure">
+            <h2><span>02</span>10-Year Treasury &amp; mortgage rates</h2>
+            <p>The weekly Mortgage Rate Pressure Index (MRPI) combines six trend and momentum readings on the U.S. 10-year yield. AstravaQuant compares the published score with the arithmetic mean of the available criteria and flags a difference greater than 0.01 or missing inputs.</p>
+            <dl class="ref-list">
+            <div><dt class="down">Tightening</dt><dd>Below zero. At −0.75 or lower, the display adds “Strong.”</dd></div>
+            <div><dt>No signal</dt><dd>Exactly zero or no reading. Check the observation date to distinguish the two.</dd></div>
+            <div><dt class="up">Easing</dt><dd>Above zero. At +0.75 or higher, the display adds “Strong.”</dd></div>
+            </dl>
+            <p>The live chart uses Treasury futures. The model uses yields. These can move in opposite directions. A mortgage quote also depends on lender terms, spreads and borrower details. <a href="mrpi-methodology.html">Inspect the six criteria ↗</a></p>
+          </section>
+          <section id="liquidity-regime">
+            <h2><span>03</span>Two views of liquidity</h2>
+            <p><a href="index.html?model=liquiditytpi">Global Liquidity Trend</a> tracks U.S. and Chinese monetary conditions across horizons. The overview plots a workbook score alongside Bitcoin for context. The score does not measure a dollar amount.</p>
+            <p><a href="liquidity.html#liquidity-methodology">Net Fed liquidity</a> is a separate weekly U.S. measure built from FRED series. We convert all amounts to millions of dollars and align the observations.</p>
+            <p class="ref-equation">Fed assets − Treasury cash − overnight reverse repo + Bank Term Funding Program loans + primary credit</p>
+            <p>The discontinued funding program contributes zero after it ends. Compare weekly and four-week changes with the level. A high balance can still be falling, and a rise alone cannot establish why an asset moved.</p>
+          </section>
+          <section id="valuation">
+            <h2><span>04</span>Three distinct valuation measures</h2>
+            <h3><a href="valuation.html">Daily on-chain value ↗</a></h3>
+            <p>Each completed UTC day needs six Bitview readings and a BTC close. We compare each input with the preceding 1,460 consecutive days. A past reading above today’s earns one point, a tie earns half and a lower reading earns zero.</p>
+            <p class="ref-equation">Input score = 100 × (higher readings + 0.5 × ties) ÷ 1,460</p>
+            <p>We average the six scores equally. The inputs are supply in profit, net unrealized profit/loss, short-term holder MVRV, AVIV, seven-day SOPR and the Puell multiple. Missing data breaks the required window. The model does not substitute another metric.</p>
+            <p>Bands begin at 0, 20, 40, 60 and 80, from low to high modeled value. A high score means the inputs are relatively low in their own histories. It gives no target price or expected return.</p>
+            <h3><a href="valuation.html?view=workbook">17-input workbook ↗</a></h3>
+            <p>We compare the published composite with the arithmetic mean of 17 standardized fundamental, technical and sentiment readings. Positive values indicate greater modeled value. The inverse risk view flips the sign. This is the valuation series available in the Backtest Lab.</p>
+            <h3><a href="index.html#value">Bitcoin 6D price Z-score ↗</a></h3>
+            <p>Six-day bars restart on January 1 UTC, so the last bar of a year can be shorter. Using 73 consecutive bar closes, including the most recent, we subtract their mean from the latest close and divide by their population standard deviation. A missing close resets the window. The newest bar can change.</p>
+            <p>At or below −1σ the chart says Buy. Above −1σ and below zero it says Accumulate. From zero to below +1σ it says Trim. At +1σ or above it says Sell. These are price zones. The displayed percentages describe the scale, not portfolio weights or odds.</p>
+            <p>The <a href="onchain.html">chart library</a> and Fear &amp; Greed Index provide additional context. Opening a chart or saving a favorite does not change the six-input score. <a href="valuation-methodology.html">Valuation sources ↗</a></p>
+          </section>
+          <section id="selection">
+            <h2><span>05</span>How the rankings work</h2>
+            <p><a href="models.html#rotation">Optimal Asset Selection</a> compares seven candidates in each universe. Read across a row. A 1 means the row won against the column, a 0 means it lost, and the diagonal is excluded. Each pair must show one win and one loss. The highest count leads and equal counts share a rank.</p>
+            <dl class="ref-list"><div><dt>Crypto</dt><dd>BTC, ETH, SOL, HYPE, SUI, gold and USD. The default benchmark is Bitcoin.</dd></div><div><dt>Equities</dt><dd>MSTR, COIN, CRCL, MARA, RIOT, BMNR and USD. The default benchmark is the Nasdaq-100.</dd></div></dl>
+            <p>A top rank shows relative strength. A leading asset can still decline. Rankings come from dated TradingView table captures. They change when a new capture is published. An intraday ranking can be newer than the last completed equity observation.</p>
+            <p>The <a href="backtesting.html?model=selection-crypto">selection backtest</a> uses the exported study equity history. It cannot reconstruct past holdings from today’s ranks. Each line starts at the chosen capital and scales by its own change from the first shared date. Only completed dates present in both series count. Stock study changes can include off-hours moves. Internal costs and fills are unverified and no extra costs are applied.</p>
+          </section>
+          <section id="backtesting">
+            <h2><span>06</span>From a signal to an equity curve</h2>
+            <p>The <a href="backtesting.html">signal backtest</a> starts both portfolios in cash with the amount you enter. You choose one test asset for both lines. It may differ from the model’s reference market. The first eligible price comes after the first signal. The test ends no later than the final signal date and excludes today’s UTC prices.</p>
+            <ol><li>At each available price, apply the return since the previous price to the position already held.</li><li>Use the latest score from a strictly earlier UTC date. Enter above the upper threshold and exit below the lower threshold. Between the thresholds, including equality, keep the position.</li><li>Charge the selected cost on each change of position. Buy &amp; hold pays once on entry. Cash earns zero and open positions are valued at the last price.</li></ol>
+            <p class="ref-example"><strong>Why Risk-on can still mean cash</strong>With the default trend thresholds, a score of +0.10 is Risk-on on the homepage. A simulation starting in cash needs a score above +0.25 to enter. A position already held stays invested until the score drops below −0.25.</p>
+            <p>Default thresholds are ±0.01 for MRPI and ±0.50σ for workbook valuation. At 10 basis points, a $10,000 entry costs $10. Index prices exclude dividends. Simulations omit taxes, financing and additional slippage.</p>
+            <p>Total return is ending value divided by starting capital, minus one. Drawdown compares each value with its previous peak. Maximum drawdown is the deepest decline. Exposure measures the share of elapsed time invested. Partial months can appear at both ends of a test.</p>
+          </section>
+          <section id="sources">
+            <h2><span>07</span>What the record can verify</h2>
+            <p><strong>Forward tests</strong> show dated workbook observations. A date alone cannot prove when a score became available or whether it was later edited. Backtests are hypothetical. Check the signal date, price date and simulated action in the trade log before comparing results.</p>
+            <p><strong>Market data</strong> can have different trading hours and delays. The historical TOTALES overlay uses workbook candles where available and an approximate chart snapshot elsewhere. The snapshot never supplies simulated returns. The live widget, ticker and historical chart can therefore differ.</p>
+            <p><strong>Published research</strong> includes workbook summaries, which can use different samples and assumptions from the interactive lab. Review coverage and incomplete-review flags. Small samples and choices made after seeing results can exaggerate performance. <a href="research.html">Research record ↗</a> · <a href="terms.html#performance">Simulation risks ↗</a></p>
+          </section>
+          <section id="versioning">
+            <h2><span>08</span>Methodology register</h2>
+            <p>These milestones describe publication changes. They do not establish the start of a live track record. Send a suspected error with the model, date and page to <a href="mailto:astravaquant@gmail.com">astravaquant@gmail.com</a>.</p>
+            <dl class="ref-list">
+            <div><dt>Dec 31, 2026</dt><dd>Documented the eight current models, separate valuation measures, dated selection captures and both simulation methods.</dd></div>
+            <div><dt>Sep 3, 2026 · v0.3</dt><dd>Added the weekly Treasury workbook, six-criterion checks and dated pressure readings.</dd></div>
+            <div><dt>Sep 2, 2026 · v0.2</dt><dd>Connected read-only workbook feeds, relative strength and dated diagnostics.</dd></div>
+            <div><dt>Aug 10, 2026 · v0.1</dt><dd>Published the original daily crypto, weekly Bitcoin and Treasury frameworks.</dd></div>
+            </dl>
+          </section>
         </div>
-      </section>
-
-      <section class="aq-page-section" id="backtesting">
-        <div class="shell shell-wide">
-          <article class="aq-panel reveal">
-            <p class="aq-section-label">Backtesting</p>
-            <h2>Backtesting.</h2>
-            <p>
-              AstravaQuant evaluates historical behavior using dated score observations that
-              already exist in the published workbooks. The public app does not fabricate
-              return series, fill missing dates, or imply live track records from
-              hypothetical simulations.
-            </p>
-            <div class="aq-inline-actions aq-spacer-top">
-              <a class="button" href="backtesting.html">Open Backtesting</a>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section class="aq-page-section" id="versioning">
-        <div class="shell shell-wide">
-          <div class="aq-section-head reveal">
-            <div>
-              <p class="aq-section-label">Versioning</p>
-              <h2>Methodology changelog</h2>
-            </div>
-          </div>
-
-          <div class="aq-version-grid">
-            <article class="aq-version-item reveal">
-              <strong>AQ Core v0.3</strong>
-              <span>September 3, 2026</span>
-              <p>
-                Added read-only 10US Treasury Module workbook ingestion, six-criterion verification,
-                dated history, and public tightening versus easing publication.
-              </p>
-            </article>
-
-            <article class="aq-version-item reveal">
-              <strong>AQ Core v0.2</strong>
-              <span>September 2, 2026</span>
-              <p>
-                Added read-only Google Sheets ingestion, automated Total ES 1D and
-                BTC 1W publication, relative-strength normalization, and dated
-                score diagnostics.
-              </p>
-            </article>
-
-            <article class="aq-version-item reveal">
-              <strong>AQ Core v0.1</strong>
-              <span>August 10, 2026</span>
-              <p>
-                Initial public methodology release covering Total ES 1D, BTC 1W,
-                the 10US Treasury Module, interpretation scales, and the manual fallback snapshot.
-              </p>
-            </article>
-          </div>
-
-          <article class="aq-panel reveal aq-spacer-top">
-            <p class="aq-section-label">Auditability</p>
-            <h2>Preserve prior methodology.</h2>
-            <p>
-              Material methodology changes should create a new version entry rather than
-              silently rewriting the past. Prior versions remain part of the research
-              record.
-            </p>
-            <div class="aq-note-callout aq-spacer-top">
-              <span>Release discipline</span>
-              <strong>Every material input, threshold, interpretation, or model-version change is recorded here before the revised framework is published.</strong>
-            </div>
-          </article>
-        </div>
-      </section>
+      </div>
     </main>
 
     <footer class="aq-footer">
       <div class="shell footer-inner">
-        <p>The methodology should make the research more inspectable, not more theatrical.</p>
-        <div class="footer-links">
-          <a href="index.html">Home</a>
-          <a href="models.html">Models</a>
-          <a href="research.html">Research</a>
-          <a href="archive.html">Archive</a>
-          <a href="about.html">About</a>
-          <a href="privacy.html">Privacy</a>
-          <a href="terms.html">Terms</a>
-          <span>Copyright <span data-year></span> AstravaQuant</span>
-        </div>
+        <p>© <span data-year></span> AstravaQuant</p>
+        <div class="footer-links"><a href="index.html">Overview</a><a href="research.html">Research</a><a href="methodology.html" aria-current="page">Methodology</a><a href="about.html">About</a><a href="terms.html">Terms &amp; risks</a><a href="privacy.html">Privacy</a></div>
       </div>
     </footer>
 

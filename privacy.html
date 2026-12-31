@@ -7,13 +7,14 @@
       name="description"
       content="AstravaQuant privacy notice for public research, wallet authentication, sessions, and analytics."
     />
-    <title>AstravaQuant Privacy Notice</title>
+    <title>Privacy Policy | AstravaQuant</title>
     <link rel="icon" href="assets/astravaquant-favicon-temporary.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="public-redesign.css" />
     <link rel="stylesheet" href="brand.css" />
     <link rel="stylesheet" href="desk.css" />
+    <link rel="stylesheet" href="reference.css" />
   </head>
-  <body class="aq-site aq-legal-page">
+  <body class="aq-site aq-reference">
     <header class="site-header desk-header">
       <div class="header-inner">
         <a class="desk-brand" href="index.html"><img src="assets/astravaquant-mark-temporary.svg" alt="" width="30" height="30" />AstravaQuant</a>
@@ -30,93 +31,74 @@
       </div>
     </header>
 
-    <main>
-      <section class="aq-hero">
-        <div class="shell shell-narrow aq-hero-copy reveal">
-          <p class="aq-kicker">Privacy</p>
-          <h1 class="aq-page-title">Read-only by design.</h1>
-          <p class="aq-lead">
-            This notice explains what AstravaQuant processes when you browse public
-            research and, where applicable, authenticate a wallet for private portfolio
-            context.
-          </p>
+    <main class="reference">
+      <nav class="ref-nav" aria-label="Research guide"><a href="methodology.html">Methodology</a><a href="about.html">About</a><a href="terms.html">Terms &amp; risks</a><a href="privacy.html" aria-current="page">Privacy</a></nav>
+      <div class="ref-intro">
+        <p class="desk-label">Privacy policy &nbsp; / &nbsp; <time datetime="2026-12-31">Updated Dec 31, 2026</time></p>
+        <h1>Your data on AstravaQuant</h1>
+        <p>You can read the research and run backtests without a wallet. Signing in for portfolio tools adds account records and balance history. This policy explains the difference.</p>
+      </div>
+      <div class="ref-layout">
+        <nav class="ref-index" aria-label="On this page">
+          <strong>On this page</strong>
+          <a href="#browsing"><span>01</span>Public pages</a>
+          <a href="#analytics"><span>02</span>Analytics &amp; charts</a>
+          <a href="#storage"><span>03</span>Browser storage</a>
+          <a href="#wallet"><span>04</span>Wallet &amp; portfolio</a>
+          <a href="#providers"><span>05</span>Service providers</a>
+          <a href="#retention"><span>06</span>Retention &amp; security</a>
+          <a href="#requests"><span>07</span>Requests &amp; contact</a>
+        </nav>
+        <div class="ref-copy">
+          <section id="browsing">
+            <h2><span>01</span>Browsing and backtesting</h2>
+            <p>AstravaQuant and its hosting provider process web requests to deliver pages, limit abusive traffic and troubleshoot errors. Requests can include your IP address, browser details, the requested URL, referral information and time of access.</p>
+            <p>The Backtest Lab calculates the simulation in your browser using the capital and settings you enter. A shared URL can identify the model you selected. If you export a CSV, the file may include the balance and assumptions you entered. Check it before sharing.</p>
+          </section>
+          <section id="analytics">
+            <h2><span>02</span>Analytics and embedded content</h2>
+            <p>We use Vercel Web Analytics on secure pages to understand traffic and diagnose feature failures. Events can include research links opened, wallet connection attempts, provider type, chain ID and whether a dashboard loaded. The site removes query strings and fragments from the page URL sent to analytics and filters sensitive fields such as wallet addresses, signatures and balances from custom event properties.</p>
+            <p>TradingView widgets and Checkonchain charts can connect your browser directly to their providers. They may receive your IP address, browser and referrer information and use their own cookies or storage. Their privacy terms apply to their services. External links take you to sites they control.</p>
+          </section>
+          <section id="storage">
+            <h2><span>03</span>Cookies and saved charts</h2>
+            <dl class="ref-list">
+            <div><dt>Saved charts</dt><dd>On-chain favorites are stored locally in this browser. Remove a favorite on the charts page or clear this site’s browser storage to reset the list.</dd></div>
+            <div><dt>Sign-in cookie</dt><dd>The <code>aq_session</code> cookie keeps an authenticated session active. It is HTTP-only and sent over HTTPS in production. Blocking it prevents signed-in features from working.</dd></div>
+            <div><dt>Wallet connections</dt><dd>Wallet connectors may remember a provider or connection in browser storage. Review connected sites in your wallet and disconnect there to revoke its connection.</dd></div>
+            </dl>
+          </section>
+          <section id="wallet">
+            <h2><span>04</span>Optional wallet access</h2>
+            <p>To verify control, we process your public address, network, one-time challenge, signed message and signature. The sign-in signature authenticates the session. AstravaQuant never needs a private key, recovery phrase or spending approval.</p>
+            <p>We store an account identifier, wallet address and network, connection times, access level and session records. Portfolio tools can send your address and network to GoldRush (Covalent) to retrieve public holdings and prices. We temporarily cache responses and save dated total portfolio values in USD to show changes over time.</p>
+            <p>A public address can link your activity across services. If you prefer to keep it separate from AstravaQuant, use the public research without signing in.</p>
+          </section>
+          <section id="providers">
+            <h2><span>05</span>Who processes information</h2>
+            <p>We use Vercel for hosting and analytics and Neon for production database storage. Depending on the features you use, wallet providers, WalletConnect, Coinbase Wallet and blockchain network services may process connection and verification requests. We may disclose records when legally required or to address misuse and protect the service.</p>
+            <p>Research feeds such as Google Sheets, FRED and Bitview supply market and model data. They do not need your wallet address to provide public research. Service providers may process information in other countries under their own privacy practices.</p>
+          </section>
+          <section id="retention">
+            <h2><span>06</span>How long records remain</h2>
+            <p>Sign-in challenges expire after five minutes. Sessions expire automatically within seven days and can end sooner. Disconnecting signs you out. Routine cleanup removes used or expired challenges and revoked or expired sessions.</p>
+            <p>Wallet associations and portfolio snapshots have no automatic expiration. Disconnecting or clearing browser data leaves these server records in place. Provider logs and backups follow separate retention schedules. We cannot remove public blockchain history.</p>
+            <p>We store hashed session tokens and restrict portfolio access to authenticated sessions. No system can guarantee complete security. If you suspect misuse, disconnect your wallet and contact us promptly.</p>
+          </section>
+          <section id="requests">
+            <h2><span>07</span>Your choices and privacy requests</h2>
+            <p>Contact Troy Pulli at <a href="mailto:astravaquant@gmail.com?subject=Privacy%20request">astravaquant@gmail.com</a> to ask about your data or request access, correction, a copy, deletion or limits on processing. Applicable rights depend on where you live. You may also have the right to contact your local data protection authority.</p>
+            <p>When you email us, we receive your address and the contents of your message through Gmail. We use them to handle your request. We may need to verify control of a wallet before changing or releasing account records. Never email a recovery phrase, private key, session token or sign-in signature. Some records may need to be kept for legal or security reasons.</p>
+            <p>We update this policy as practices change. The date above identifies the latest revision.</p>
+          </section>
         </div>
-      </section>
-
-      <section class="aq-page-section">
-        <div class="shell shell-narrow">
-          <article class="aq-legal-card reveal">
-            <p class="legal-updated">Effective September 3, 2026</p>
-
-            <div class="aq-legal-card">
-              <h2>Information We Process</h2>
-              <p>
-                Public pages can be browsed without authentication. If a user connects a
-                wallet on the private portfolio tooling, AstravaQuant processes the public
-                wallet address, selected chain, authentication nonce, session identifiers,
-                and login timing.
-              </p>
-            </div>
-
-            <div class="aq-legal-card">
-              <h2>What We Store</h2>
-              <p>
-                AstravaQuant stores the wallet-to-user relationship, session records, and
-                periodic total-value snapshots used to build real portfolio history. It does
-                not need private keys, seed phrases, or transaction approval data.
-              </p>
-            </div>
-
-            <div class="aq-legal-card">
-              <h2>Analytics</h2>
-              <p>
-                Aggregate usage analytics may be used to understand the public research
-                product. Wallet addresses, balances, holdings, signatures, and nonces are
-                excluded from analytics properties.
-              </p>
-            </div>
-
-            <div class="aq-legal-card">
-              <h2>Third-Party Providers</h2>
-              <p>
-                Public research pages may use external data and infrastructure providers
-                such as Google Sheets, CoinGecko, FRED, Vercel, Neon, and other read-only
-                services. Those providers operate under their own terms.
-              </p>
-            </div>
-
-            <div class="aq-legal-card">
-              <h2>Security Boundary</h2>
-              <p>
-                AstravaQuant does not request or store private keys or seed phrases and does
-                not execute trades or move assets. Authentication signatures prove wallet
-                control only.
-              </p>
-            </div>
-
-            <div class="aq-legal-card">
-              <h2>Changes</h2>
-              <p>
-                This notice may change as the research platform evolves. The effective date
-                above identifies the current published version.
-              </p>
-            </div>
-          </article>
-        </div>
-      </section>
+      </div>
     </main>
 
     <footer class="aq-footer">
       <div class="shell footer-inner">
-        <p>AstravaQuant is public research first and authenticated tooling second.</p>
-        <div class="footer-links">
-          <a href="index.html">Home</a>
-          <a href="models.html">Models</a>
-          <a href="methodology.html">Methodology</a>
-          <a href="research.html">Research</a>
-          <a href="terms.html">Terms</a>
-          <span>Copyright <span data-year></span> AstravaQuant</span>
-        </div>
+        <p>© <span data-year></span> AstravaQuant</p>
+        <div class="footer-links"><a href="index.html">Overview</a><a href="research.html">Research</a><a href="methodology.html">Methodology</a><a href="about.html">About</a><a href="terms.html">Terms &amp; risks</a><a href="privacy.html" aria-current="page">Privacy</a></div>
       </div>
     </footer>
 

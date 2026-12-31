@@ -115,7 +115,7 @@ function panelMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries | 
         <h3>${escapeHtml(modelDisplayName(signal))}</h3>
         <p>${escapeHtml(model?.description ?? signal.scope)}</p>
       </div>
-      <a class="desk-btn" href="backtesting.html?model=${publicModel(signal.id)}">Run backtest ↗</a>
+      <a class="desk-btn run-backtest" href="backtesting.html?model=${publicModel(signal.id)}">Run backtest</a>
     </header>
     <div class="aq-model-body">
       <section class="aq-model-gauge-panel">

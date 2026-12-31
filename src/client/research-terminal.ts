@@ -1,4 +1,5 @@
 import { publicModel, requestedModel } from "./model-links.js";
+import { researchModels } from "../shared/model-metadata.js";
 import type {
   AuthSession,
   BitcoinValuationDashboard,
@@ -237,12 +238,12 @@ export class ResearchTerminalController {
     const readyConnections = this.dashboard.connections.filter((connection) => connection.status === "ready").length;
     setHtml("[data-rt-kpis]", [
       ["Published models", String(this.dashboard.workbook.signals.length), "Latest normalized score directory"],
-      ["Tracked strategies", String(this.dashboard.strategies.length), "Medium Term Trend and 1D Sniper"],
+      ["Tracked strategies", String(this.dashboard.strategies.length), "Published trend research models"],
       ["Forward tests online", `${forwardReady}/${this.dashboard.strategies.length}`, "Populated dated histories only"],
       ["Latest observation", date(latestObservation), `${readyConnections}/${this.dashboard.connections.length} data sources verified`]
     ].map(([label, value, note]) => `<article class="rt-kpi"><span>${escapeHtml(label!)}</span><strong>${escapeHtml(value!)}</strong><small>${escapeHtml(note!)}</small></article>`).join(""));
     setHtml("[data-rt-plot]", fullScoreChart(this.dashboard.workbook.scoreSeries.find(series=>series.id==="mtpi") ?? null));
-    setHtml("[data-rt-latest-signals]", this.dashboard.workbook.signals.map((signal) => `<div class="rt-signal-row"><div><span>${escapeHtml(signal.name)}</span><small>${escapeHtml(signal.sourceTab ?? "Fallback snapshot")} · ${escapeHtml(signal.updatedLabel ?? "date unavailable")}</small></div><strong class="rt-score ${tone(signal.value)}">${score(signal.value)}</strong><b class="rt-status ${tone(signal.value)}">${escapeHtml(signal.state)}</b></div>`).join(""));
+    setHtml("[data-rt-latest-signals]", this.dashboard.workbook.signals.map((signal) => `<div class="rt-signal-row"><div><span>${escapeHtml(researchModels[signal.id as keyof typeof researchModels]?.name ?? signal.name)}</span><small>${escapeHtml(signal.sourceTab ?? "Fallback snapshot")} · ${escapeHtml(signal.updatedLabel ?? "date unavailable")}</small></div><strong class="rt-score ${tone(signal.value)}">${score(signal.value)}</strong><b class="rt-status ${tone(signal.value)}">${escapeHtml(signal.state)}</b></div>`).join(""));
     setHtml("[data-rt-forward-summary]", this.dashboard.strategies.map((strategy) => {
       const series = strategy.scoreHistory;
       const latest = latestPoint(series);
@@ -270,7 +271,7 @@ export class ResearchTerminalController {
     const signals = this.dashboard.workbook.signals.filter((signal) => this.strategyFilter === "all" || strategyModelIds.has(signal.id));
     setHtml("[data-rt-models]", signals.map((signal) => {
       const series = this.filteredPoints(this.dashboard!.workbook.scoreSeries.find((candidate) => candidate.id === signal.id) ?? null);
-      return `<article class="rt-model-card"><header><div><h3>${escapeHtml(signal.name)}</h3><div class="rt-card-meta"><span>${escapeHtml(signal.sourceTab ?? "fallback")}</span><span>${escapeHtml(series?.sourceTab ?? "history unavailable")}</span></div></div><strong class="rt-score ${tone(signal.value)}">${score(signal.value)}</strong></header><p>${escapeHtml(signal.scope)}</p>${miniChart(series)}<div class="rt-card-reading"><span>${escapeHtml(signal.updatedLabel ?? "Publication date unavailable")}</span><b class="rt-status ${tone(signal.value)}">${escapeHtml(signal.state)}</b></div></article>`;
+      return `<article class="rt-model-card"><header><div><h3>${escapeHtml(researchModels[signal.id as keyof typeof researchModels]?.name ?? signal.name)}</h3><div class="rt-card-meta"><span>${escapeHtml(signal.sourceTab ?? "fallback")}</span><span>${escapeHtml(series?.sourceTab ?? "history unavailable")}</span></div></div><strong class="rt-score ${tone(signal.value)}">${score(signal.value)}</strong></header><p>${escapeHtml(researchModels[signal.id as keyof typeof researchModels]?.description ?? signal.scope)}</p>${miniChart(series)}<div class="rt-card-reading"><span>${escapeHtml(signal.updatedLabel ?? "Publication date unavailable")}</span><b class="rt-status ${tone(signal.value)}">${escapeHtml(signal.state)}</b></div></article>`;
     }).join(""));
   }
 
@@ -282,7 +283,7 @@ export class ResearchTerminalController {
       const filtered = this.filteredPoints(item)!;
       const first = filtered.points[0];
       const latest = filtered.points.at(-1);
-      return `<article class="rt-forward-card"><header><div><h3>${escapeHtml(item.label)}</h3><div class="rt-card-meta"><span>${escapeHtml(item.sourceTab)}</span><span>Frozen observations</span></div></div><b class="rt-status ${item.status === "ready" ? "is-positive" : "is-warning"}">${escapeHtml(item.status)}</b></header><p>${escapeHtml(item.message ?? "Dated forward-test scores are preserved separately from historical backtests.")}</p>${miniChart(filtered)}<div class="rt-forward-stat"><div><span>Start</span><strong>${escapeHtml(date(first?.date))}</strong></div><div><span>Latest</span><strong>${escapeHtml(date(latest?.date))}</strong></div><div><span>Observations</span><strong>${filtered.points.length}</strong></div></div></article>`;
+      return `<article class="rt-forward-card"><header><div><h3>${escapeHtml(researchModels[item.id as keyof typeof researchModels]?.name ?? item.label)}</h3><div class="rt-card-meta"><span>${escapeHtml(item.sourceTab)}</span><span>Frozen observations</span></div></div><b class="rt-status ${item.status === "ready" ? "is-positive" : "is-warning"}">${escapeHtml(item.status)}</b></header><p>${escapeHtml(item.message ?? "Dated forward-test scores are preserved separately from historical backtests.")}</p>${miniChart(filtered)}<div class="rt-forward-stat"><div><span>Start</span><strong>${escapeHtml(date(first?.date))}</strong></div><div><span>Latest</span><strong>${escapeHtml(date(latest?.date))}</strong></div><div><span>Observations</span><strong>${filtered.points.length}</strong></div></div></article>`;
     }).join(""));
   }
 

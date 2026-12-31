@@ -1,6 +1,7 @@
 import { delayedValue, valueBand, type ChainValue } from "../shared/chain-value.js";
 import { drawStrategyHistory } from "./sniper-chart.js";
-import { isNewSniper, sniperModel } from "../shared/sniper.js";
+import { isNewSniper } from "../shared/sniper.js";
+import { researchModelGroups } from "../shared/model-metadata.js";
 import { strategyId, strategyIds, strategies, strategyReading, marketFor, signalLabel, signalTone, type Strategy } from "./home-strategies.js";
 import { renderBitcoin } from "./home-research.js";
 import { publicModel, requestedModel } from "./model-links.js";
@@ -61,7 +62,9 @@ export async function bootHomeOverview(): Promise<void> {
   const snapshot = document.querySelector<HTMLElement>("[data-home-hero-snapshot]")!;
   const summary = document.querySelector<HTMLElement>("[data-home-forward-summary]")!;
   const request = <T>(path: string) => apiRequest<T>(path, {signal: AbortSignal.timeout(18000)}).catch(() => null);
-  const picker = document.querySelector<HTMLSelectElement>("[data-strategy-select]")!;
+  const picker = document.querySelector<HTMLElement>("[data-strategy-picker]")!;
+  const trigger = picker.querySelector<HTMLButtonElement>("[data-strategy-trigger]")!;
+  const menu = picker.querySelector<HTMLElement>("[role=listbox]")!;
   const daily = document.querySelector<HTMLElement>(".trend-live")!;
   const plot = daily.querySelector<HTMLElement>("[data-daily-history]")!;
   const modes = daily.querySelectorAll<HTMLButtonElement>("[data-mode]");
@@ -74,6 +77,41 @@ export async function bootHomeOverview(): Promise<void> {
   let valuation: ChainValue | null = null;
   let record = "";
 
+  menu.innerHTML = researchModelGroups.map(group=>`<div class="strategy-menu-group" role="group" aria-label="${escapeHtml(group.label)}">
+    <div class="strategy-menu-category">${escapeHtml(group.label)}</div>
+    ${group.models.map(id=>`<button type="button" role="option" id="strategy-option-${id}" data-strategy-option="${id}" aria-selected="false">
+      <span><strong>${escapeHtml(strategies[id].name)}</strong><small>${escapeHtml(strategies[id].description)}</small></span><i aria-hidden="true">✓</i>
+    </button>`).join("")}</div>`).join("");
+  const options = [...menu.querySelectorAll<HTMLButtonElement>("[data-strategy-option]")];
+  const menuOpen = (open:boolean, focus=false) => {
+    menu.hidden=!open;
+    trigger.setAttribute("aria-expanded",String(open));
+    if(open && focus) options.find(option=>option.dataset.strategyOption===selected)?.focus();
+  };
+  trigger.onclick=()=>menuOpen(menu.hidden,true);
+  trigger.onkeydown=event=>{
+    if(event.key==="ArrowDown" || event.key==="ArrowUp" || event.key==="Enter" || event.key===" ") {
+      event.preventDefault();
+      menuOpen(true,true);
+    }
+  };
+  menu.onkeydown=event=>{
+    const active=options.indexOf(document.activeElement as HTMLButtonElement);
+    if(event.key==="Escape") {event.preventDefault();menuOpen(false);trigger.focus();return;}
+    if(event.key==="Tab") {menuOpen(false);return;}
+    const target=event.key==="Home"?0:event.key==="End"?options.length-1:
+      event.key==="ArrowDown"?(active+1)%options.length:event.key==="ArrowUp"?(active+options.length-1)%options.length:-1;
+    if(target>=0) {event.preventDefault();options[target]?.focus();options[target]?.scrollIntoView({block:"nearest"});}
+  };
+  menu.onclick=event=>{
+    const option=(event.target as HTMLElement).closest<HTMLButtonElement>("[data-strategy-option]");
+    if(!option) return;
+    pick(strategyId(option.dataset.strategyOption??null));
+    menuOpen(false);
+    trigger.focus();
+  };
+  document.addEventListener("pointerdown",event=>{if(!picker.contains(event.target as Node)) menuOpen(false);});
+
   function showChart() {
     const {series,score,date} = strategyReading(selected,workbook);
     const model = strategies[selected];
@@ -83,8 +121,13 @@ export async function bootHomeOverview(): Promise<void> {
     const canCandle=total || !!metric?.candles?.length;
     const scores = mode==="score" || (!total && !metric);
     const candles = mode==="candles" && canCandle;
-    daily.querySelector("[data-strategy-title]")!.textContent = model.title;
-    daily.querySelector("[data-strategy-scope]")!.textContent = model.scope;
+    daily.querySelector("[data-strategy-title]")!.textContent = model.name;
+    daily.querySelector("[data-model-category]")!.textContent = researchModelGroups.find(group=>group.id===model.category)?.label??"Research model";
+    daily.querySelector("[data-model-name]")!.textContent = model.name;
+    daily.querySelector("[data-model-objective]")!.textContent = model.description;
+    daily.querySelector("[data-model-benchmark]")!.textContent = model.benchmark;
+    daily.querySelector("[data-model-timeframe]")!.textContent = model.timeframe;
+    daily.querySelector("[data-model-date]")!.textContent = date?formatDate(date):"Unavailable";
     daily.querySelector("[data-trend-now]")!.innerHTML = `<strong class="${signalTone(selected,score)}">${signalLabel(selected,score)} · ${formatScore(score)}</strong>
       <span>${date?formatDate(date):"Date unavailable"}</span>`;
     modes.forEach(b=>{
@@ -102,8 +145,7 @@ export async function bootHomeOverview(): Promise<void> {
     daily.querySelector<HTMLElement>("[data-open-btc]")!.hidden = selected!=="btc6d";
     const modelLink = daily.querySelector<HTMLAnchorElement>(".trend-links a")!;
     modelLink.href = "models.html?model="+publicModel(selected);
-    modelLink.textContent = model.title+" ↗";
-    modelLink.classList.toggle("sniper-name",!!sniperModel(selected));
+    modelLink.textContent = model.name+" ↗";
     document.querySelectorAll<HTMLAnchorElement>(".trend-links a:last-child,[data-history-test],.desk-actions .desk-primary").forEach(link=>{
       link.href = "backtesting.html?model="+publicModel(selected);
     });
@@ -122,7 +164,7 @@ export async function bootHomeOverview(): Promise<void> {
   function pick(id:Strategy, updateUrl=true) {
     if ((id!==selected && mode!=="candles") || (updateUrl && mode==="live")) mode="history";
     selected=id;
-    picker.value=id;
+    options.forEach(option=>option.setAttribute("aria-selected",String(option.dataset.strategyOption===id)));
     if (updateUrl) {
       document.getElementById("system-0")!.click();
       const url = new URL(location.href);
@@ -147,27 +189,23 @@ export async function bootHomeOverview(): Promise<void> {
     const on = risk.filter(r=>r.score!==null && r.score>=0).length;
     const off = risk.filter(r=>r.score!==null && r.score<0).length;
     counts.innerHTML = `<span class="risk-positive">${on} risk-on</span><span class="risk-negative">${off} risk-off</span><small>${risk.length-on-off ? (risk.length-on-off)+" missing" : "Latest readings"}</small>`;
-    const options = readings.map(({id,score})=>`<option value="${id}">${strategies[id].name} · ${signalLabel(id,score)}</option>`).join("");
-    if (picker.innerHTML!==options) picker.innerHTML=options;
-    picker.value=selected;
     const keep = snapshot.querySelector("button:focus")?.getAttribute("data-home-history-series");
     snapshot.innerHTML = readings.map(({id,score,date,series})=>{
       const model = strategies[id];
       const recent = isNewSniper(id,series?.points[0]?.date);
       return `<button type="button" data-home-history-series="${id}" aria-pressed="${id===selected}">
-        <span><b class="${sniperModel(id)?"sniper-name":""}">${id==="sniper1d"?"TOTALES 1D Sniper":model.name}</b>${recent?'<span class="sniper-new">New</span>':""}
+        <span><b>${model.name}</b>${recent?'<span class="sniper-new">New</span>':""}
         <small>${formatDate(date)}</small></span><span class="${signalTone(id,score)}">${signalLabel(id,score)}<small>${formatScore(score)}</small></span></button>`;
     }).join("") + `<a href="valuation.html"><div>BTC on-chain value<small>${formatDate(valuation?.asOf)}</small></div><div>${valuation?valuation.score.toFixed(1)+"/100":"--"}<small>${valuation?delayedValue(valuation.asOf)?"Delayed":valueBand(valuation.score):"Unavailable"}</small></div></a>`;
     if (keep) snapshot.querySelector<HTMLButtonElement>(`[data-home-history-series="${keep}"]`)?.focus({preventScroll:true});
   }
-  summary.innerHTML = strategyIds.map(id=>`<button type="button" data-home-history-series="${id}" class="${sniperModel(id)?"sniper-name":""}">${strategies[id].name}</button>`).join("");
+  summary.innerHTML = strategyIds.map(id=>`<button type="button" data-home-history-series="${id}">${strategies[id].name}</button>`).join("");
   for (const root of [summary,snapshot]) root.addEventListener("click",event=>{
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-home-history-series]");
     if (!button) return;
     pick(strategyId(button.dataset.homeHistorySeries??null));
     if (root===snapshot && matchMedia("(max-width:1000px)").matches) daily.scrollIntoView({block:"center"});
   });
-  picker.onchange=()=>pick(strategyId(picker.value));
   modes.forEach(b=>b.onclick=()=>{mode=b.dataset.mode!;showChart();});
   daily.querySelector<HTMLButtonElement>("[data-open-btc]")!.onclick=()=>document.getElementById("system-1")!.click();
 

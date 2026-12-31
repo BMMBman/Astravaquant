@@ -95,25 +95,12 @@ body.aq-site .aq-models-jump { margin-top:14px; }
 .desk-readout { color:var(--ink); font:13px var(--digits); padding:5px 12px; }
 /* Model workspace */
 #trend .aq-model-explorer { display:grid; grid-template-columns:300px minmax(0,1fr); gap:12px 18px; padding:0; border:none; box-shadow:none; background:none; margin-top:12px; }
-.sniper-name::before,#trend .sniper-tab::after { content:""; display:inline-block; width:1.28em; height:1.28em; vertical-align:-.27em; margin-right:.4em; background:url("./assets/sniper-mark.svg") center/contain no-repeat; filter:drop-shadow(0 0 4px #40ff9e65); }
-.lab-filters select.sniper-choice { padding-left:36px; background:#091220 url("./assets/sniper-mark.svg") no-repeat 10px center / 18px; }
 .sniper-new { display:inline-block; margin-left:8px; font:650 9px/1.4 var(--ui); letter-spacing:.08em; text-transform:uppercase; color:#83ffc0; background:#27d88b12; border:1px solid #42ef9e42; border-radius:4px; padding:1px 5px; vertical-align:2px; white-space:nowrap; }
-#trend .sniper-tab::after { position:absolute; left:11px; top:50%; transform:translateY(-50%); width:22px; height:22px; }
-#trend .aq-model-selector-card.sniper-tab { padding-left:42px; background:radial-gradient(ellipse 68px 56px at 21px 50%,#17ec9414,transparent),var(--desk); }
-#trend .aq-model-selector-card.sniper-tab:is(.is-selected,:hover) { border-color:#3aaf85; background:linear-gradient(98deg,#12322c,#10202f 94%); box-shadow:inset 2px 0 #64fcb1; }
-#trend .sniper-tab .aq-model-selector-top { justify-content:flex-start; gap:8px; flex-wrap:wrap; row-gap:2px; }
-#trend .sniper-horizon { color:#adbed0; font:500 11px var(--ui); }
-#trend .aq-model-head .sniper-name { margin:7px 0; font:600 clamp(21px,2.1vw,32px)/1.18 var(--ui); letter-spacing:-.035em; }
-#trend .aq-model-head .sniper-name::before { filter:drop-shadow(0 0 9px #3aff9680); }
+#trend .model-horizon { color:#adbed0; font:500 11px var(--ui); }
 #trend .aq-model-head .sniper-new { vertical-align:1px; font-size:10px; }
 #trend .aq-model-head .model-intro { flex:1 1 355px; min-width:0; }
 #trend .model-record { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:baseline; }
 #trend .model-record span { color:var(--steel); font:12px var(--digits); }
-@media(min-width:851px) and (max-width:1150px) {
- #trend .aq-model-selector-card.sniper-tab { padding-left:32px; padding-right:7px; }
- #trend .sniper-tab::after { left:7px; width:18px; }
- #trend .sniper-tab .sniper-new { margin-left:4px; }
-}
 #trend .aq-model-filter { grid-column:1/-1; margin:0; padding:0; }
 #trend .aq-model-filter button { border-radius:6px; letter-spacing:.02em; }
 #trend .aq-model-selector { display:grid; grid-template-columns:100%; gap:5px; align-content:start; padding:0; margin:0; }

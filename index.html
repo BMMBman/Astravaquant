@@ -74,14 +74,18 @@
             <div role="tabpanel" id="system-view">
               <div class="trend-live">
                 <header class="trend-heading">
-                  <div class="strategy-picker">
-                    <label><strong data-strategy-title>1D Sniper</strong>
-                      <select data-strategy-select aria-label="Choose trend strategy"></select>
-                    </label>
-                    <span data-strategy-scope>TOTALES · Excluding stablecoins</span>
+                  <div class="strategy-picker" data-strategy-picker>
+                    <button type="button" data-strategy-trigger aria-label="Choose research model" aria-haspopup="listbox" aria-expanded="false" aria-controls="strategy-menu">
+                      <strong data-strategy-title>Total Crypto Market Cap · 1D Trend Model</strong><span class="strategy-chevron" aria-hidden="true"></span>
+                    </button>
+                    <div id="strategy-menu" class="strategy-menu" role="listbox" aria-label="Research models" hidden></div>
                   </div>
-                  <div data-trend-now aria-live="polite">Loading 1D Sniper…</div>
+                  <div data-trend-now aria-live="polite">Loading model reading…</div>
                 </header>
+                <div class="trend-brief">
+                  <div><span class="desk-label" data-model-category>Crypto market regime</span><h3 data-model-name>Total Crypto Market Cap · 1D Trend Model</h3><p data-model-objective>Short-term directional assessment of the aggregate cryptocurrency market.</p></div>
+                  <dl><div><dt>Benchmark</dt><dd data-model-benchmark>TOTALES · Excluding stablecoins</dd></div><div><dt>Timeframe</dt><dd data-model-timeframe>1D</dd></div><div><dt>Latest signal</dt><dd data-model-date>Loading…</dd></div></dl>
+                </div>
                 <div class="trend-controls">
                   <div role="group" aria-label="Strategy chart view">
                     <button type="button" data-mode="history" aria-pressed="true">Line</button>
@@ -102,7 +106,7 @@
                   <div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/symbols/TOTALES/" target="_blank" rel="noopener noreferrer">TOTALES on TradingView ↗</a></div>
                 </div>
                 <div class="trend-record" data-daily-history>Loading dated signals…</div>
-                <div class="trend-links"><a class="sniper-name" href="models.html?model=sniper1d">1D Sniper ↗</a><button data-reference>Historical replay</button><button data-open-btc hidden>BTC + Z-score ↗</button><a href="backtesting.html?model=sniper1d">Run backtest ↗</a></div>
+                <div class="trend-links"><a href="models.html?model=sniper1d">Model research ↗</a><button data-reference>Historical replay</button><button data-open-btc hidden>BTC + Z-score ↗</button><a href="backtesting.html?model=sniper1d">Run backtest ↗</a></div>
               </div>
               <section class="current-research" data-panel="1" hidden>
                 <div data-btc-study>Loading Bitcoin history…</div>

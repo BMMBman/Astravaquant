@@ -160,7 +160,7 @@ describe("Google workbook normalization", () => {
     expect(dashboard.scoreSeries.find(series => series.id === "mtpi")?.label).toBe("Medium Term Trend");
     expect(dashboard.tabs.some(tab => tab.name.includes("MTPI"))).toBe(false);
     expect(dashboard.signals.find((signal) => signal.id === "sniper1d")).toMatchObject({
-      name: "Total Crypto Market Cap 1D Sniper",
+      name: "Total Crypto Market Cap · 1D Trend Model",
       value: -1,
       state: "RISK-OFF",
       regime: "RISK-OFF",
@@ -173,7 +173,7 @@ describe("Google workbook normalization", () => {
       sourceTab: "6D BTC SNIPER V1"
     });
     expect(dashboard.scoreSeries.find((series) => series.id === "sniper1d")).toMatchObject({
-      label: "Total Crypto Market Cap 1D Sniper",
+      label: "Total Crypto Market Cap · 1D Trend Model",
       sourceTab: "SNIPER V1 Forward Testing"
     });
     expect(dashboard.scoreSeries.find((series) => series.id === "ndx6d")).toMatchObject({

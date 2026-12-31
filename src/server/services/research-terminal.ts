@@ -1,4 +1,5 @@
 import { dailySniper } from "../../shared/sniper.js";
+import { researchModels } from "../../shared/model-metadata.js";
 import type {
   AuthSession,
   BitcoinValuationDashboard,
@@ -52,12 +53,12 @@ function strategyForModel(modelId: string): ResearchStrategyId | null {
 function modelContext(modelId: string): { asset: string; timeframe: string } {
   const contexts: Record<string, { asset: string; timeframe: string }> = {
     sniper1d: { asset: "Total crypto market", timeframe: "1D" },
-    mtpi: { asset: "Total crypto market", timeframe: "Medium-term" },
+    mtpi: { asset: "Total crypto market", timeframe: "5D" },
     liquiditytpi: { asset: "Global liquidity", timeframe: "Multi-horizon" },
     btc6d: { asset: "Bitcoin", timeframe: "Long-term · 6D" },
     eth6d: { asset: "Ethereum", timeframe: "Long-term · 6D" },
     ndx6d: { asset: "Nasdaq-100", timeframe: "Long-term · 6D" },
-    ltpi: { asset: "Bitcoin + total crypto", timeframe: "Long-term" },
+    ltpi: { asset: "Bitcoin + total crypto", timeframe: "1W" },
     mrpi: { asset: "U.S. 10-year Treasury", timeframe: "1W" }
   };
   return contexts[modelId] ?? { asset: "Unresolved", timeframe: "Unresolved" };
@@ -72,14 +73,14 @@ function publications(workbook: WorkbookDashboard): PublishedScoreRecord[] {
         id: `${series.id}-${point.date}`,
         strategyId: strategyForModel(series.id),
         modelId: series.id,
-        modelName: series.label,
+        modelName: researchModels[series.id as keyof typeof researchModels]?.name ?? series.label,
         asset: context.asset,
         timeframe: context.timeframe,
         observationDate: point.date,
         publicationTimestamp: null,
         publicationTimezone: null,
         score: point.score,
-        regime: point.score >= 0 ? "RISK-ON" : "RISK-OFF",
+        regime: series.id === "mrpi" ? point.score > 0 ? "EASING" : point.score < 0 ? "TIGHTENING" : "NO SIGNAL" : point.score >= 0 ? "RISK-ON" : "RISK-OFF",
         commentary: null,
         originalPublicationUrl: null,
         revision: 1
@@ -114,15 +115,15 @@ export function buildResearchTerminalDashboard(
     strategy(workbook, {
       id: "mtpi",
       modelId: "mtpi",
-      displayName: "Medium Term Trend",
+      displayName: researchModels.mtpi.name,
       version: "Current published version",
       emblem: null,
       originalSourceLabels: ["Medium Term Trend"],
       sourceTabs: ["Medium Term Trend", "MT Forward Testing"],
       asset: "Total crypto market",
-      timeframe: "Medium-term",
+      timeframe: "5D",
       researchStatus: "forward_test",
-      description: "Medium-term total-market trend research with a separately preserved dated forward-test record.",
+      description: researchModels.mtpi.description,
       rulesSummary: "Rules remain defined in the source research workbook. The terminal publishes the normalized score and dated observations without modifying model calculations."
     }),
     strategy(workbook, {

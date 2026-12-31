@@ -14,9 +14,9 @@ export function bootSelection(root:HTMLElement) {
   let selected:Universe="crypto";
   let data:Selection|undefined;
   root.innerHTML=`<div class="allocation-bar">
-    <div role="group" aria-label="Selection universe"><button data-universe="crypto">Crypto</button><button data-universe="equities">Equities</button></div>
-    <div role="group" aria-label="Selection view"><button data-result-view="ranks">Rankings</button><button data-result-view="curve">Equity curve</button></div>
-  </div><small role="status">Loading chart snapshot…</small><div class="allocation-body"></div>
+    <div role="group" aria-label="Selection universe"><button type="button" data-universe="crypto">Crypto</button><button type="button" data-universe="equities">Equities</button></div>
+    <div role="group" aria-label="Selection view"><button type="button" data-result-view="ranks">Rankings</button><button type="button" data-result-view="curve">Equity curve</button></div>
+  </div><div class="allocation-meta"><small role="status">Loading chart snapshot…</small><a href="https://www.tradingview.com/chart/d5PvFm1c/" target="_blank" rel="noopener noreferrer">Source chart ↗</a></div><div class="allocation-body"></div>
   <div class="allocation-chart" hidden><div></div><div data-equity></div><div class="allocation-foot"></div></div>`;
   const chart=root.querySelector<HTMLElement>(".allocation-chart")!;
   const plot=createEquityChart(chart.querySelector<HTMLElement>("[data-equity]")!);
@@ -25,7 +25,7 @@ export function bootSelection(root:HTMLElement) {
   let prices:Awaited<ReturnType<typeof loadPrices>>|undefined;
   let pending=false;
   const body=root.querySelector<HTMLElement>(".allocation-body")!;
-  const status=root.querySelector("small")!;
+  const status=root.querySelector<HTMLElement>(".allocation-meta small")!;
   const buttons=root.querySelectorAll<HTMLButtonElement>("[data-universe]");
   function render() {
     buttons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.universe===selected)));
@@ -47,7 +47,7 @@ export function bootSelection(root:HTMLElement) {
         <small>${matched[0]!.date} → ${last.date}</small></div>` :
         (prices===undefined?"Matching chart dates…":"Benchmark comparison unavailable.");
       plot(matched,"equity",STARTING_CAPITAL);
-      chart.lastElementChild!.innerHTML=`<span>Hypothetical · Study costs unverified${selected==="equities"?" · Includes off-hours moves":""}</span><a href="backtesting.html?model=selection-${selected}">Customize backtest ↗</a>`;
+      chart.lastElementChild!.innerHTML=`<span>Study export through ${data.history.at(-1)?.date??"—"} · Hypothetical · Costs unverified${selected==="equities"?" · Includes off-hours moves":""}</span><a href="backtesting.html?model=selection-${selected}">Customize backtest ↗</a>`;
       if(prices===undefined && !pending) {
         pending=true;
         void loadPrices().then(result=>{pending=false;prices=result;render();});
@@ -64,7 +64,7 @@ export function bootSelection(root:HTMLElement) {
         <th scope="row"><span>${rows.findIndex(r=>r.wins===wins)+1}</span> ${symbol}</th>
         ${[...row].map((v,j)=>`<td data-result="${v}" title="${symbol} vs ${symbols[j]}">${v==="-"?"·":v}</td>`).join("")}
         <td><b style="--wins:${wins/6*100}%">${rows[i]!.wins}</b></td></tr>`).join("")}</tbody></table></div>
-      <div class="allocation-foot"><span>1 = win · 0 = loss · TradingView chart</span><a href="backtesting.html?model=selection-${selected}">Compare with buy &amp; hold ↗</a></div>`;
+      <div class="allocation-foot"><span>Pairwise relative strength · 1 = win · 0 = loss</span><a href="backtesting.html?model=selection-${selected}">Compare with buy &amp; hold ↗</a></div>`;
   }
   views.forEach(b=>b.onclick=()=>{
     curve=b.dataset.resultView==="curve";
@@ -75,7 +75,9 @@ export function bootSelection(root:HTMLElement) {
   async function refresh() {
     try {
       const next=await loadSelection();
-      status.textContent="Chart snapshot · "+new Date(next.date).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+      const stamp=new Date(next.date).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+      const today=new Date().toISOString().slice(0,10);
+      status.textContent=`Chart capture · ${stamp}${next.date===today?" · Intraday":""} · Equity history through ${next.history.at(-1)?.date??"—"}`;
       if (JSON.stringify(next)!==JSON.stringify(data)) {data=next;prices=undefined;render();}
     } catch {
       status.textContent=data?"Refresh failed · Showing "+data.date:"Chart snapshot unavailable";

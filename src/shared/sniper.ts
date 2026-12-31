@@ -1,23 +1,24 @@
 // Public presentation only. Workbook IDs and source sheet names stay stable.
+import { researchModels } from "./model-metadata.js";
 export const dailySniper = {
-  name: "Total Crypto Market Cap 1D Sniper",
+  name: researchModels.sniper1d.name,
   horizon: "Daily trend",
-  description: "Tracks the daily trend in total crypto market capitalization."
+  description: researchModels.sniper1d.description
 };
 
-function longTerm(ticker: string, market: string) {
+function longTerm(id: "btc6d" | "eth6d" | "ndx6d") {
   return {
-    name: ticker + " 6D Sniper",
+    name: researchModels[id].name,
     horizon: "Long-term trend",
-    description: `Tracks the long-term trend in ${market} on a six-day timeframe.`
+    description: researchModels[id].description
   };
 }
 
-const models = new Map([
+const models = new Map<string,{name:string;horizon:string;description:string}>([
   ["sniper1d", dailySniper],
-  ["btc6d", longTerm("BTC", "Bitcoin")],
-  ["eth6d", longTerm("ETH", "Ethereum")],
-  ["ndx6d", longTerm("NDX", "the Nasdaq-100")]
+  ["btc6d", longTerm("btc6d")],
+  ["eth6d", longTerm("eth6d")],
+  ["ndx6d", longTerm("ndx6d")]
 ]);
 
 export function sniperModel(id: string) {

@@ -8,6 +8,7 @@ import type {
   WorkbookScoreSeries
 } from "../shared/contracts.js";
 import { analyzeScoreSeries } from "../shared/backtesting.js";
+import { researchModels } from "../shared/model-metadata.js";
 import { apiRequest } from "./api.js";
 
 type AtlasPanel = "trend" | "valuation" | "liquidity" | "backtesting";
@@ -217,15 +218,16 @@ function trendMarkup(workbook: WorkbookDashboard): string {
   const signals = new Map(workbook.signals.map((signal) => [signal.id, signal]));
   const series = new Map(workbook.scoreSeries.map((item) => [item.id, item]));
   const cards = [
-    ["sniper1d", "Total Crypto Market Cap 1D Sniper"],
-    ["mtpi", "Medium Term Trend"],
-    ["liquiditytpi", "Liquidity Trend TPI / Global Liquidity"],
-    ["btc6d", "BTC 6D Sniper / Long-term trend"],
-    ["eth6d", "ETH 6D Sniper / Long-term trend"],
-    ["ndx6d", "NDX 6D Sniper / Long-term trend"],
-    ["ltpi", "Long-Term Trend / LT"]
+    ["sniper1d", researchModels.sniper1d.name],
+    ["mtpi", researchModels.mtpi.name],
+    ["ltpi", researchModels.ltpi.name],
+    ["btc6d", researchModels.btc6d.name],
+    ["eth6d", researchModels.eth6d.name],
+    ["ndx6d", researchModels.ndx6d.name],
+    ["liquiditytpi", researchModels.liquiditytpi.name],
+    ["mrpi", researchModels.mrpi.name]
   ] as const;
-  return `<div class="aq-atlas-intro"><span>Seven distinct systems with source-paired histories</span><p>Daily, medium-term, global-liquidity, six-day asset, and long-term readings remain separate so every model retains its own current signal and forward-test record.</p></div>
+  return `<div class="aq-atlas-intro"><span>Eight distinct systems with source-paired histories</span><p>Daily, medium-term, global-liquidity, six-day asset, and long-term readings remain separate so every model retains its own current signal and forward-test record.</p></div>
     <div class="aq-atlas-grid two">${cards.map(([id, label]) => signalCard(series.get(id), label, signals.get(id)?.state ?? "Unavailable", signals.get(id)?.updatedLabel)).join("")}</div>
     <div class="aq-atlas-foot"><span>Published signal state and dated forward-test record.</span></div>`;
 }
@@ -284,8 +286,8 @@ function diagnosticsCard(series: WorkbookScoreSeries): string {
     ? analysis.currentRegime === "risk_on" ? "Easing" : analysis.currentRegime === "risk_off" ? "Tightening" : "Neutral"
     : analysis.currentRegime === "risk_on" ? "Risk-on" : analysis.currentRegime === "risk_off" ? "Risk-off" : "Neutral";
   const latest = series.points.at(-1)?.score ?? null;
-  const scaleLabels = isMrpi ? ["−1 Tightening", "0 Neutral", "+1 Easing"] : undefined;
-  return `<article class="aq-atlas-card"><p>${escapeHtml(series.label)}</p><strong>${score(latest)}</strong><b>${current}</b>${interactiveHistoryMarkup(series)}${riskScale(latest, scaleLabels)}<small>${analysis.observations} dated observations / ${analysis.transitions.length} transitions / ${analysis.currentStreak} observation current streak</small></article>`;
+  const scaleLabels = isMrpi ? ["−1 Tightening", "0 No signal", "+1 Easing"] : undefined;
+  return `<article class="aq-atlas-card"><p>${escapeHtml(researchModels[series.id as keyof typeof researchModels]?.name ?? series.label)}</p><strong>${score(latest)}</strong><b>${current}</b>${interactiveHistoryMarkup(series)}${riskScale(latest, scaleLabels)}<small>${analysis.observations} dated observations / ${analysis.transitions.length} transitions / ${analysis.currentStreak} observation current streak</small></article>`;
 }
 
 function backtestingMarkup(workbook: WorkbookDashboard): string {

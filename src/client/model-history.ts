@@ -1,4 +1,5 @@
-import { isNewSniper, sniperModel } from "../shared/sniper.js";
+import { isNewSniper } from "../shared/sniper.js";
+import { researchModelGroups, researchModels } from "../shared/model-metadata.js";
 import { publicModel, requestedModel } from "./model-links.js";
 import { drawSeries } from "./series-chart.js";
 import type {
@@ -12,51 +13,20 @@ type HistoryPeriod = "30D" | "90D" | "YTD" | "ALL";
 type ModelFilter = "all" | "core" | "six-day" | "macro";
 
 const periods: HistoryPeriod[] = ["30D", "90D", "YTD", "ALL"];
-const modelIds = ["sniper1d", "mtpi", "liquiditytpi", "btc6d", "eth6d", "ndx6d", "ltpi", "mrpi"];
-const modelSections: Record<string, string> = {
-  sniper1d: "01 / Daily trend",
-  mtpi: "02 / Medium-term trend",
-  liquiditytpi: "03 / Global liquidity",
-  btc6d: "04 / Long-term trend",
-  eth6d: "05 / Long-term trend",
-  ndx6d: "06 / Long-term trend",
-  ltpi: "07 / Long-term trend",
-  mrpi: "08 / Rates"
-};
-const modelPurposes: Record<string, string> = {
-  mtpi: "Measures the broader crypto market trend over the medium term.",
-  liquiditytpi: "Global liquidity trend model built from sovereign yields, the dollar, high-yield spreads, and central-bank balance sheets.",
-  ltpi: "Long-term trend module published from LT with its own forward-test record.",
-  mrpi: "Measures tightening versus easing pressure in the 10-year Treasury backdrop."
-};
+const modelIds: string[] = researchModelGroups.flatMap(group=>[...group.models]);
 const modelFilters: Array<{ id: ModelFilter; label: string }> = [
   { id: "all", label: "All models" },
-  { id: "core", label: "Core trend" },
-  { id: "six-day", label: "6D Sniper · Long-term" },
-  { id: "macro", label: "Macro & rates" }
+  { id: "core", label: "Crypto market regime" },
+  { id: "six-day", label: "Asset-specific trend" },
+  { id: "macro", label: "Macro & liquidity" }
 ];
-const modelCategories: Record<string, Exclude<ModelFilter, "all">> = {
-  sniper1d: "core",
-  mtpi: "core",
-  ltpi: "core",
-  btc6d: "six-day",
-  eth6d: "six-day",
-  ndx6d: "six-day",
-  liquiditytpi: "macro",
-  mrpi: "macro"
-};
+const categoryForFilter = {core:"crypto", "six-day":"asset", macro:"macro"} as const;
 let selectedModelId = requestedModel() ?? (modelIds.includes(location.hash.slice(1)) ? location.hash.slice(1) : "mtpi");
 let selectedModelFilter: ModelFilter = "all";
 const selectedPeriods = new Map<string,HistoryPeriod>();
 
 function modelDisplayName(signal: Pick<WorkbookModelSignal, "id" | "name">): string {
-  const sniper = sniperModel(signal.id);
-  if (sniper) return sniper.name;
-  if (signal.id === "mtpi") return "Medium Term Trend";
-  if (signal.id === "liquiditytpi") return "Liquidity Trend TPI";
-  if (signal.id === "ltpi") return "Long-Term Trend";
-  if (signal.id === "mrpi") return "10-Year Treasury";
-  return signal.name;
+  return researchModels[signal.id as keyof typeof researchModels]?.name ?? signal.name;
 }
 
 function escapeHtml(value: string): string {
@@ -131,7 +101,8 @@ function gaugeAriaLabel(signal: WorkbookModelSignal): string {
 }
 
 function panelMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries | undefined, period: HistoryPeriod): string {
-  const sniper = sniperModel(signal.id);
+  const model=researchModels[signal.id as keyof typeof researchModels];
+  const category=researchModelGroups.find(group=>group.id===model?.category)?.label??"Research model";
   const start = series?.points[0]?.date;
   const latestDate = series?.points.at(-1)?.date;
   const updated = formatUpdatedLabel(signal.updatedLabel) ?? (latestDate ? formatDate(`${latestDate}T00:00:00.000Z`) : "Current published state");
@@ -140,9 +111,9 @@ function panelMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries | 
   return `<article id="${escapeHtml(signal.id)}" class="aq-model-card" data-model-id="${escapeHtml(signal.id)}" data-model-history-card="${escapeHtml(signal.id)}">
     <header class="aq-model-head">
       <div class="model-intro">
-        <p class="aq-section-label">${escapeHtml(modelSections[signal.id] ?? "Model")}${isNewSniper(signal.id, start) ? '<span class="sniper-new">New model</span>' : ""}</p>
-        <h3${sniper ? ' class="sniper-name"' : ""}>${escapeHtml(modelDisplayName(signal))}</h3>
-        <p>${escapeHtml(sniper?.description ?? modelPurposes[signal.id] ?? signal.scope)}</p>
+        <p class="aq-section-label">${escapeHtml(category)}${model?` / ${escapeHtml(model.timeframe)}`:""}${isNewSniper(signal.id, start) ? '<span class="sniper-new">New model</span>' : ""}</p>
+        <h3>${escapeHtml(modelDisplayName(signal))}</h3>
+        <p>${escapeHtml(model?.description ?? signal.scope)}</p>
       </div>
       <a class="desk-btn" href="backtesting.html?model=${publicModel(signal.id)}">Run backtest ↗</a>
     </header>
@@ -192,13 +163,13 @@ function panelMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries | 
 
 function selectorMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries | undefined): string {
   const selected = signal.id === selectedModelId;
-  const sniper = sniperModel(signal.id);
+  const timeframe = researchModels[signal.id as keyof typeof researchModels]?.timeframe;
   const recent = isNewSniper(signal.id, series?.points[0]?.date);
   const observationCount = series?.points.length ?? 0;
   const latest = series?.points.at(-1)?.date;
   return `<button
     type="button"
-    class="aq-model-selector-card${sniper ? " sniper-tab" : ""}${selected ? " is-selected" : ""}"
+    class="aq-model-selector-card${selected ? " is-selected" : ""}"
     data-model-selector-id="${escapeHtml(signal.id)}"
     data-model-id="${escapeHtml(signal.id)}"
     data-tone="${tone(signal)}"
@@ -207,7 +178,7 @@ function selectorMarkup(signal: WorkbookModelSignal, series: WorkbookScoreSeries
     aria-controls="active-model-panel"
     tabindex="${selected ? "0" : "-1"}"
   >
-    <span class="aq-model-selector-top">${sniper ? `<span class="sniper-horizon">${sniper.horizon}</span>` : ""}<em><i></i><span data-model-state>${escapeHtml(signal.state)}</span></em></span>
+    <span class="aq-model-selector-top">${timeframe ? `<span class="model-horizon">${escapeHtml(timeframe)}</span>` : ""}<em><i></i><span data-model-state>${escapeHtml(signal.state)}</span></em></span>
     <strong><span>${escapeHtml(modelDisplayName(signal))}</span>${recent ? '<span class="sniper-new">New</span>' : ""}</strong>
     <span class="aq-model-selector-bottom"><b data-model-value>${formatScore(signal.value)}</b><small>${observationCount ? `${observationCount} obs` : "No history"}${latest ? ` · ${escapeHtml(formatDate(`${latest}T00:00:00.000Z`))}` : ""}</small></span>
   </button>`;
@@ -228,7 +199,7 @@ export function renderModelHistory(dashboard: WorkbookDashboard): void {
 
   root.innerHTML = `<div class="aq-model-explorer">
     <div class="aq-model-filter" role="group" aria-label="Filter model directory">
-      ${modelFilters.map(({ id, label }) => `<button type="button" data-model-filter="${id}" class="${id === "six-day" ? "sniper-name " : ""}${id === selectedModelFilter ? "is-active" : ""}" aria-pressed="${id === selectedModelFilter}">${label}</button>`).join("")}
+      ${modelFilters.map(({ id, label }) => `<button type="button" data-model-filter="${id}" class="${id === selectedModelFilter ? "is-active" : ""}" aria-pressed="${id === selectedModelFilter}">${label}</button>`).join("")}
     </div>
     <div class="aq-model-selector" role="tablist" aria-label="Published models"></div>
     <div id="active-model-panel" class="aq-model-active" role="tabpanel"></div>
@@ -237,7 +208,8 @@ export function renderModelHistory(dashboard: WorkbookDashboard): void {
   const selector = root.querySelector<HTMLElement>(".aq-model-selector")!;
   const activePanel = root.querySelector<HTMLElement>(".aq-model-active")!;
 
-  const visiblePanels = () => panels.filter(({ signal }) => selectedModelFilter === "all" || modelCategories[signal.id] === selectedModelFilter);
+  const visiblePanels = () => panels.filter(({ signal }) => selectedModelFilter === "all" ||
+    researchModels[signal.id as keyof typeof researchModels]?.category === categoryForFilter[selectedModelFilter]);
 
   const renderActive = () => {
     const active = panels.find(({ signal }) => signal.id === selectedModelId) ?? panels[0];

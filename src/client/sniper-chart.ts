@@ -67,7 +67,7 @@ export function drawStrategyHistory(root:HTMLElement, id:Strategy, series:Workbo
       : state(days[latest]!.score) + " · " + short(days[since]!.date)
         + (latest > since ? " – " + short(days[latest]!.date) + " · " + (latest-since+1) + " days" : "");
     root.innerHTML = `<div class="sniper-readout"><time></time><strong></strong><span></span></div>
-      <div class="sniper-plot" role="slider" aria-label="Inspect ${strategies[id].title} by date" aria-valuemin="0" aria-valuemax="${count-1}" tabindex="0">
+      <div class="sniper-plot" role="slider" aria-label="Inspect ${strategies[id].name} by date" aria-valuemin="0" aria-valuemax="${count-1}" tabindex="0">
         <div class="sniper-field">${grid}${marker}</div>
         <svg viewBox="0 0 ${count} 106" preserveAspectRatio="none" aria-hidden="true">${cells}<path d="${line}" stroke="#8ac4ff" stroke-width="2" vector-effect="non-scaling-stroke" fill="none" stroke-linejoin="round"/></svg>
         <div class="sniper-cursor"><i></i></div>

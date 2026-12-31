@@ -25,7 +25,20 @@ Public pages include the homepage, models, valuation, backtesting, research libr
 
 `research-terminal.html` is a direct, read-only quantitative intelligence workspace with no wallet connection. Its persistent navigation covers overview, strategies, valuations, models and signals, forward testing, published score history, and data connections. `strategy.html?strategy=mtpi` and `strategy.html?strategy=sniper-v1` provide dedicated strategy research views.
 
-The browser builds the workspace from the existing public, read-only `/api/workbook`, `/api/valuation`, and `/api/markets` feeds. The aggregate `GET /api/research-terminal` endpoint remains wallet-authenticated for backward compatibility and does not become a new public exposure boundary. MTPI and Sniper V1 remain distinct strategies; dashboard display names retain their original source labels. Unresolved source references remain visibly unassigned.
+The browser builds the workspace from the existing public, read-only `/api/workbook`, `/api/valuation`, and `/api/markets` feeds. The aggregate `GET /api/research-terminal` endpoint remains wallet-authenticated for backward compatibility and does not become a new public exposure boundary. The 5D and 1D trend systems remain distinct strategies; their source tab names and model IDs remain intact. Unresolved source references remain visibly unassigned.
+
+## Optimal asset selection snapshot
+
+The home selection panel and its backtest read `public/selection.json`. The source is the saved [TradingView 1D layout](https://www.tradingview.com/chart/d5PvFm1c/), whose protected indicator tables are not exposed through a public data API. The site therefore labels the ranking capture date and the last completed equity-history date separately; browser refreshes do not obtain new rankings from TradingView.
+
+To publish a new capture, copy the two 7×7 crypto and equities win tables into a dated JSON file using `scripts/selection-capture-2026-12-31.json` as the template. In the 1D layout, use **Manage layouts → Download chart data** to export the two `Best Asset Equity` plots as CSV. Then run:
+
+```powershell
+node scripts/import-selection.mjs '<TradingView export.csv>' '<dated tables.json>'
+pnpm check
+```
+
+The importer skips the open daily candle, checks overlapping history against the existing published curve, and extends the normalized series without dropping earlier observations. Review the output before publishing.
 
 The current connected workbooks publish model scores, dated score histories, and summary backtest statistics. They do not yet provide the aligned dated strategy portfolio values, benchmark values, cash flows, currencies, execution costs, and starting-capital records required for equity comparisons or performance calculations. The research workspace therefore reports those fields as unavailable instead of inferring returns from scores or account balances.
 

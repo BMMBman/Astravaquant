@@ -1,5 +1,6 @@
 import { loadPrices } from "./comparison-prices.js";
-import { isNewSniper, sniperModel } from "../shared/sniper.js";
+import { isNewSniper } from "../shared/sniper.js";
+import { researchModels } from "../shared/model-metadata.js";
 import { publicModel, requestedModel } from "./model-links.js";
 import { comparison, formatCapital, parseCapital, STARTING_CAPITAL, simulate, type SimulationRow } from "../shared/simulation.js";
 import { createEquityChart, percent, type CurveView } from "./equity-chart.js";
@@ -82,7 +83,7 @@ function coreSeries(series: WorkbookScoreSeries): BacktestSeries {
   const isMrpi = series.id === "mrpi";
   return {
     ...series,
-    label: isMrpi ? "10-Year Treasury" : sniperModel(series.id)?.name ?? series.label,
+    label: researchModels[series.id as keyof typeof researchModels]?.name ?? series.label,
     extent: [-1, 1],
     defaultThresholds: isMrpi ? [-0.01, 0.01] : [-0.25, 0.25],
     thresholdStep: isMrpi ? 0.01 : 0.05,
@@ -389,8 +390,7 @@ export async function bootBacktesting(): Promise<void> {
   }
 
   seriesSelect.innerHTML = series.map(candidate => {
-    const model = sniperModel(candidate.id);
-    const label = model ? model.name + " · " + model.horizon : candidate.label;
+    const label = researchModels[candidate.id as keyof typeof researchModels]?.name ?? candidate.label;
     const recent = isNewSniper(candidate.id, candidate.points[0]?.date);
     return `<option value="${escapeHtml(candidate.id)}">${escapeHtml(label)}${recent ? " · New" : ""}</option>`;
   }).join("") + '<optgroup label="Optimal asset selection"><option value="selection-crypto">Optimal · Crypto</option><option value="selection-equities">Optimal · Equities</option></optgroup>';
@@ -412,9 +412,7 @@ export async function bootBacktesting(): Promise<void> {
   const selectedSeries = () => series.find((candidate) => candidate.id === seriesSelect.value) ?? series[0]!;
   const syncControls = () => {
     const active = selectedSeries();
-    const sniper = sniperModel(active.id);
-    seriesSelect.classList.toggle("sniper-choice", !!sniper);
-    seriesSelect.title = sniper ? sniper.name + " · " + sniper.horizon : active.label;
+    seriesSelect.title = researchModels[active.id as keyof typeof researchModels]?.name ?? active.label;
     const [minimum, maximum] = active.extent;
     const [negative, positive] = thresholds.get(active.id) ?? active.defaultThresholds;
     negativeInput.min = String(minimum);

@@ -29,7 +29,33 @@
     </header>
 
     <main id="overview">
-      <div class="desk-tape" data-tape aria-label="Market prices">Connecting to market feeds…</div>
+      <div class="desk-tape" aria-label="Scrolling market quotes">
+        <div class="desk-tape-fallback" data-tape aria-label="Market prices">Connecting to market feeds…</div>
+        <div class="tradingview-widget-container desk-tape-widget">
+          <div class="tradingview-widget-container__widget"></div>
+          <div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Market data by TradingView</a></div>
+          <script src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>
+            {"symbols":[
+              {"proName":"COINBASE:BTCUSD","title":"BTC"},
+              {"proName":"COINBASE:ETHUSD","title":"ETH"},
+              {"proName":"COINBASE:SOLUSD","title":"SOL"},
+              {"proName":"COINBASE:HYPEUSD","title":"HYPE"},
+              {"proName":"COINBASE:SUIUSD","title":"SUI"},
+              {"proName":"COINBASE:ZECUSD","title":"ZEC"},
+              {"proName":"OANDA:XAUUSD","title":"GOLD"},
+              {"proName":"CRYPTOCAP:TOTALES","title":"TOTALES"},
+              {"proName":"FOREXCOM:NSXUSD","title":"US100 · NDX proxy"},
+              {"proName":"FOREXCOM:SPXUSD","title":"US500 · SPX proxy"},
+              {"proName":"NASDAQ:MSTR","title":"MSTR"},
+              {"proName":"NASDAQ:COIN","title":"COIN"},
+              {"proName":"NYSE:CRCL","title":"CRCL"},
+              {"proName":"NASDAQ:MARA","title":"MARA"},
+              {"proName":"NASDAQ:RIOT","title":"RIOT"},
+              {"proName":"NYSE:BMNR","title":"BMNR"}
+            ],"showSymbolLogo":false,"isTransparent":false,"displayMode":"regular","colorTheme":"dark","locale":"en"}
+          </script>
+        </div>
+      </div>
       <div class="desk-wrap">
         <div class="desk-title">
           <div><p class="desk-label"><i></i> AstravaQuant research</p><h1>Market overview</h1></div>
@@ -61,7 +87,7 @@
                     <button type="button" data-mode="history" aria-pressed="true">Line</button>
                     <button type="button" data-mode="candles" aria-pressed="false">Candles</button>
                     <button type="button" data-mode="score" aria-pressed="false">Score</button>
-                    <button type="button" data-mode="live" aria-pressed="false">Live TOTALES</button>
+                    <button type="button" data-mode="live" aria-pressed="false">Live market</button>
                   </div>
                   <div role="group" data-windows aria-label="History range">
                     <button type="button" data-days="30" aria-pressed="false">30D</button>
@@ -72,6 +98,7 @@
                 </div>
                 <div class="tradingview-widget-container" hidden>
                   <div class="tradingview-widget-container__widget"></div>
+                  <p class="live-market-note">Live or delayed exchange chart. Published model signals appear in Line, Candles and Score views.</p>
                   <div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/symbols/TOTALES/" target="_blank" rel="noopener noreferrer">TOTALES on TradingView ↗</a></div>
                 </div>
                 <div class="trend-record" data-daily-history>Loading dated signals…</div>

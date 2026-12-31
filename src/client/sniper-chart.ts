@@ -73,9 +73,9 @@ export function drawStrategyHistory(root:HTMLElement, id:Strategy, series:Workbo
         <div class="sniper-cursor"><i></i></div>
         <div class="sniper-ticks">${ticks}</div>
       </div>
-      <div class="trend-labels"><span class="risk-positive">${pressure?"Easing":"Risk-on"}</span><span class="risk-negative">${pressure?"Tightening":"Risk-off"}</span>${pressure?'<span class="pressure-neutral">Neutral</span>':""}<span class="risk-empty">No signal</span>
+      <div class="trend-labels"><span class="risk-positive">${pressure?"Easing":"Risk-on"}</span><span class="risk-negative">${pressure?"Tightening":"Risk-off"}</span><span class="risk-empty">No signal</span>
         <small>${run}</small></div>
-      <div class="sniper-source">${scores ? (pressure?"Pressure score · Tightening below −0.25 · Easing above +0.25":"Published scores · Risk-on ≥ 0 · Risk-off < 0") : !total ? (pressure?"10-year Treasury yield":"Daily "+(candles?"candles":"closes"))+" · Signals on recorded dates only" : approx ? 'Approximate TOTALES from a <a href="https://www.tradingview.com/symbols/TOTALES/" target="_blank" rel="noopener noreferrer">TradingView snapshot ↗</a> · Dec 29, 2026' : 'Daily TOTALES · USD'}${last && last.date < days.at(-1)!.date ? " · Last quote " + short(last.date) : ""}</div>`;
+      <div class="sniper-source">${scores ? (pressure?"Pressure score · Tightening < 0 · Easing > 0 · Zero means no signal":"Published scores · Risk-on ≥ 0 · Risk-off < 0") : !total ? (pressure?"10-year Treasury yield":"Daily "+(candles?"candles":"closes"))+" · Signals on recorded dates only" : approx ? 'Approximate TOTALES from a <a href="https://www.tradingview.com/symbols/TOTALES/" target="_blank" rel="noopener noreferrer">TradingView snapshot ↗</a> · Dec 29, 2026' : 'Daily TOTALES · USD'}${last && last.date < days.at(-1)!.date ? " · Last quote " + short(last.date) : ""}</div>`;
     if (!total && !scores && metric) root.querySelector(".sniper-source")!.append(" · "+metric.source);
     const plot = root.querySelector<HTMLElement>(".sniper-plot")!;
     const cursor = plot.querySelector<HTMLElement>(".sniper-cursor")!;

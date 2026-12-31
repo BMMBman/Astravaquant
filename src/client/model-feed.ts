@@ -99,8 +99,8 @@ function renderMarketTapeUnavailable(): void {
 function tone(signal: WorkbookModelSignal): "good" | "warn" | "bad" | "neutral" {
   if (signal.id === "mrpi") {
     if (signal.value <= -0.75) return "bad";
-    if (signal.value < -0.25) return "warn";
-    if (signal.value <= 0.25) return "neutral";
+    if (signal.value < 0) return "warn";
+    if (signal.value === 0) return "neutral";
     return "good";
   }
   if (signal.value <= -0.75) return "bad";

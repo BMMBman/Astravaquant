@@ -25,8 +25,9 @@ it("distinguishes missing days from a zero signal and never places TOTALES on an
   expect(days[2]).toMatchObject({price:45000,candle:undefined});
   expect(strategyId("mrpi")).toBe("mrpi");
   expect(signalLabel("mrpi",-1)).toBe("Strong tightening");
-  expect(signalLabel("mrpi",-.25)).toBe("Neutral");
-  expect(signalTone("mrpi",.25)).toBe("pressure-neutral");
+  expect(signalLabel("mrpi",-.25)).toBe("Tightening");
+  expect(signalLabel("mrpi",0)).toBe("No signal");
+  expect(signalTone("mrpi",0)).toBe("risk-empty");
   expect(signalLabel("mtpi",-.25)).toBe("Risk-off");
   expect(strategyId("ndx6d")).toBe("ndx6d");
 });

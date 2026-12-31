@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { WorkbookDashboard } from "../../shared/contracts.js";
 import {
   buildMrpiDashboard,
+  mrpiStateForScore,
   MrpiEnrichedWorkbookProvider,
   parseMrpiHistory,
   parseMrpiIndicators,
@@ -18,6 +19,12 @@ const indicatorRows = [
 ];
 
 describe("MRPI workbook normalization", () => {
+  it("uses no signal only at zero and never classifies a pressure reading as neutral", () => {
+    expect([-1, -0.25, 0, 0.25, 1].map(mrpiStateForScore)).toEqual([
+      "STRONG TIGHTENING", "TIGHTENING", "NO SIGNAL", "EASING", "STRONG EASING"
+    ]);
+  });
+
   it("normalizes all six TNX criteria and safe source links", () => {
     const indicators = parseMrpiIndicators(indicatorRows);
     expect(indicators).toHaveLength(6);
@@ -55,7 +62,7 @@ describe("MRPI workbook normalization", () => {
     expect(dashboard.status).toBe("ready");
     expect(dashboard.score).toBe(-0.79);
     expect(dashboard.calculatedScore).toBeCloseTo(-0.7916666667, 8);
-    expect(dashboard.state).toBe("Strong Tightening");
+    expect(dashboard.state).toBe("STRONG TIGHTENING");
     expect(dashboard.workbookUpdatedLabel).toBe("August 10 2026");
     expect(dashboard.historyStatus).toBe("ready");
   });
@@ -96,7 +103,7 @@ describe("MRPI workbook normalization", () => {
     const first = await provider.getSignalDashboard();
     const second = await provider.getSignalDashboard();
 
-    expect(first).toMatchObject({ status: "ready", score: -0.79, state: "Strong Tightening" });
+    expect(first).toMatchObject({ status: "ready", score: -0.79, state: "STRONG TIGHTENING" });
     expect(second).toBe(first);
     expect(fetcher).toHaveBeenCalledTimes(2);
   });

@@ -24,10 +24,10 @@ export const state = (v:number|null) => v === null ? "No signal" : v < 0 ? "Risk
 
 export function signalLabel(id:Strategy,score:number|null) {
   if(id!=="mrpi" || score===null) return state(score);
-  return score<=-.75?"Strong tightening":score<-.25?"Tightening":score<=.25?"Neutral":score<.75?"Easing":"Strong easing";
+  return score<=-.75?"Strong tightening":score<0?"Tightening":score===0?"No signal":score<.75?"Easing":"Strong easing";
 }
 export function signalTone(id:Strategy,score:number|null) {
-  return id==="mrpi" && score!==null && Math.abs(score)<=.25?"pressure-neutral":tone(score);
+  return id==="mrpi" && score===0?"risk-empty":tone(score);
 }
 
 export function strategyReading(id:Strategy, workbook:WorkbookDashboard|null) {

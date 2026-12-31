@@ -50,10 +50,10 @@ function renderChart(root:HTMLElement,series:WorkbookScoreSeries):void {
   const points = series.points;
   const pressure = series.id==="mrpi";
   const observations = [...points].reverse().map(point=>`<li><time>${escapeHtml(formatDate(point.date))}</time><strong>${formatScore(point.score)}</strong></li>`).join("");
-  root.innerHTML = `<div data-plot></div><div class="aq-history-legend"><span class="is-positive">${pressure?"Easing > +0.25":"Risk-on ≥ 0"}</span><span class="is-negative">${pressure?"Tightening < −0.25":"Risk-off &lt; 0"}</span><small>${points.length} observations</small></div>
+  root.innerHTML = `<div data-plot></div><div class="aq-history-legend"><span class="is-positive">${pressure?"Easing > 0":"Risk-on ≥ 0"}</span><span class="is-negative">${pressure?"Tightening < 0":"Risk-off &lt; 0"}</span><small>${points.length} observations</small></div>
     <details class="aq-history-observations"><summary>View dated observations</summary><ol>${observations}</ol></details>`;
   drawSeries(root.querySelector<HTMLElement>("[data-plot]")!,points.map(p=>({date:p.date,value:p.score})),
-    {format:formatScore,title:series.label,extent:[-1,1],bands:pressure?[-.25,.25]:[0,0]});
+    {format:formatScore,title:series.label,extent:[-1,1],bands:[0,0]});
 }
 
 export async function bootHomeOverview(): Promise<void> {
@@ -79,7 +79,7 @@ export async function bootHomeOverview(): Promise<void> {
     const model = strategies[selected];
     const metric = marketFor(selected,selected==='mrpi'?macro:markets);
     const total = selected==="sniper1d";
-    const live = total && mode==="live";
+    const live = mode==="live";
     const canCandle=total || !!metric?.candles?.length;
     const scores = mode==="score" || (!total && !metric);
     const candles = mode==="candles" && canCandle;
@@ -89,11 +89,14 @@ export async function bootHomeOverview(): Promise<void> {
       <span>${date?formatDate(date):"Date unavailable"}</span>`;
     modes.forEach(b=>{
       const key = b.dataset.mode;
-      b.hidden = key==="live" ? !total : key==="candles" ? !canCandle : key==="history" && !total && !metric;
+      b.hidden = key==="candles" ? !canCandle : key==="history" && !total && !metric;
       b.setAttribute("aria-pressed",String((scores?"score":live?"live":candles?"candles":"history")===key));
       if (key==="history") b.textContent = total ? "TOTALES line" : selected==="mrpi"?"Yield line":"Price line";
     });
     daily.querySelector<HTMLElement>(".tradingview-widget-container")!.hidden = !live;
+    daily.querySelector<HTMLElement>(".live-market-note")!.textContent = selected==="mrpi"
+      ? "10-year Treasury futures are delayed by TradingView. Model signals use the separately published 10-year yield workbook."
+      : "Live or delayed exchange chart. Published model signals appear in Line, Candles and Score views.";
     plot.hidden = daily.querySelector<HTMLElement>("[data-windows]")!.hidden = live;
     daily.querySelector<HTMLElement>("[data-reference]")!.hidden = !total;
     daily.querySelector<HTMLElement>("[data-open-btc]")!.hidden = selected!=="btc6d";
@@ -105,7 +108,8 @@ export async function bootHomeOverview(): Promise<void> {
       link.href = "backtesting.html?model="+publicModel(selected);
     });
     if (live) {
-      daily.dispatchEvent(new Event("show-totales"));
+      daily.dataset.model=selected;
+      daily.dispatchEvent(new CustomEvent("show-market",{detail:selected}));
       return;
     }
     const key = JSON.stringify([selected,scores,candles,series, scores ? null : candles?metric?.candles:metric?.points]);

@@ -57,8 +57,8 @@ function updatedLabel(rows: SheetRows): string | null {
 
 export function mrpiStateForScore(score: number): string {
   if (score <= -0.75) return "STRONG TIGHTENING";
-  if (score < -0.25) return "TIGHTENING";
-  if (score <= 0.25) return "NEUTRAL";
+  if (score < 0) return "TIGHTENING";
+  if (score === 0) return "NO SIGNAL";
   if (score < 0.75) return "EASING";
   return "STRONG EASING";
 }
@@ -71,7 +71,7 @@ export function parseMrpiIndicators(rows: SheetRows): MrpiIndicator[] {
     return [{
       id: slug(name),
       name,
-      state: row[2]?.trim() || mrpiStateForScore(score),
+      state: mrpiStateForScore(score),
       description: row[3]?.trim() || "",
       score,
       sourceUrl: safeUrl(row[6])
@@ -103,7 +103,7 @@ export function buildMrpiDashboard(
     ? indicators.reduce((sum, indicator) => sum + indicator.score, 0) / indicators.length
     : null;
   const score = numberCell(ranges.summary[0]?.[3]) ?? calculatedScore;
-  const state = ranges.summary[0]?.[5]?.trim() || (score === null ? null : mrpiStateForScore(score));
+  const state = score === null ? null : mrpiStateForScore(score);
   const history = parseMrpiHistory(ranges.history);
   const warnings: string[] = [];
   if (score !== null && calculatedScore !== null && Math.abs(score - calculatedScore) > 0.01) {

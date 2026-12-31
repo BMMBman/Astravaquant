@@ -84,10 +84,10 @@ function coreSeries(series: WorkbookScoreSeries): BacktestSeries {
     ...series,
     label: isMrpi ? "10-Year Treasury" : sniperModel(series.id)?.name ?? series.label,
     extent: [-1, 1],
-    defaultThresholds: [-0.25, 0.25],
-    thresholdStep: 0.05,
+    defaultThresholds: isMrpi ? [-0.01, 0.01] : [-0.25, 0.25],
+    thresholdStep: isMrpi ? 0.01 : 0.05,
     regimeLabels: isMrpi
-      ? { risk_off: "Tightening", neutral: "Neutral", risk_on: "Easing" }
+      ? { risk_off: "Tightening", neutral: "No signal", risk_on: "Easing" }
       : coreRegimeLabels,
     scoreSuffix: ""
   };

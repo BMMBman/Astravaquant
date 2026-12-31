@@ -1,4 +1,5 @@
 import { chartTraces } from "../data/compound-traces.js";
+import { liveMarkets } from "./live-markets.js";
 
 // Compound Capital reference views. Screen coordinates never enter the research APIs.
 // Reference coordinates stay in the source chart's coordinate system.
@@ -11,21 +12,31 @@ import { chartTraces } from "../data/compound-traces.js";
   const player = document.querySelector('.desk-player');
   const back = view.querySelector('[data-return-live]');
   const market = daily.querySelector('.tradingview-widget-container');
-  daily.addEventListener('show-totales', mountMarket);
-  function mountMarket() {
+  daily.addEventListener('show-market', event => mountMarket(event.detail));
+  function mountMarket(id = 'sniper1d') {
     const container = daily.querySelector('.tradingview-widget-container');
-    if (container.querySelector('script,iframe')) return;
+    const feed = liveMarkets[id] || liveMarkets.sniper1d;
+    if (container.dataset.symbol === feed.symbol && container.dataset.interval === feed.interval && container.querySelector('script,iframe')) return;
+    container.dataset.symbol = feed.symbol;
+    container.dataset.interval = feed.interval;
+    container.querySelectorAll('script,iframe,style,.tradingview-widget-container__widget').forEach(node => node.remove());
+    const widget = document.createElement('div');
+    widget.className = 'tradingview-widget-container__widget';
+    container.prepend(widget);
+    const credit = container.querySelector('.tradingview-widget-copyright a');
+    credit.href = feed.url;
+    credit.textContent = feed.label + ' on TradingView ↗';
     const script = document.createElement('script');
     script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
     script.async = true;
     script.textContent = JSON.stringify({
-      autosize:true, symbol:'CRYPTOCAP:TOTALES', interval:'D', timezone:'Etc/UTC',
+      autosize:true, symbol:feed.symbol, interval:feed.interval, timezone:'Etc/UTC',
       theme:'dark', style:'1', locale:'en', backgroundColor:'#0e1623', gridColor:'rgba(120,160,210,0.08)',
       allow_symbol_change:false, hide_side_toolbar:true, hide_top_toolbar:true,
       hide_volume:true, withdateranges:true, save_image:false
     });
     script.onerror = () => {
-      container.querySelector('.tradingview-widget-container__widget').textContent = 'Chart unavailable. Open TOTALES on TradingView below.';
+      widget.textContent = 'Chart unavailable. Open this market on TradingView below.';
       script.remove();
     };
     container.append(script);
@@ -147,7 +158,7 @@ import { chartTraces } from "../data/compound-traces.js";
     if (!reference) {
       cancelAnimationFrame(frame);
       running = false;
-      if (live && !market.hidden) mountMarket();
+        if (live && !market.hidden) daily.dispatchEvent(new CustomEvent('show-market',{detail:daily.dataset.model || 'sniper1d'}));
       return;
     }
     chart.innerHTML = priceView(i===1);
